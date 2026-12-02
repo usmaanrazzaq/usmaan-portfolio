@@ -17,7 +17,12 @@ import { trackDrawer } from "@/lib/mobileDrawer";
 import { trackSheetDrag } from "@/lib/sheetDrag";
 import { CONNECT_LINKS } from "@/data/heroChat";
 import { projects } from "@/data/projects";
-import { CHAT_INTRO_DONE_EVENT, CHAT_REVEAL_PAGE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
+import {
+  CHAT_INTRO_DONE_EVENT,
+  CHAT_REVEAL_PAGE_EVENT,
+  CHAT_SHEET_OPEN_EVENT,
+  CONTACT_OPEN_EVENT,
+} from "@/lib/shellEvents";
 import { PHONE_QUERY, isPhone } from "@/lib/shellLayout";
 
 /** Which sidebar link reads as the current page; case studies have none. */
@@ -133,6 +138,8 @@ function dockPlaceholder(path: string, topic: ChatTopic | undefined) {
 }
 
 const INTRO_READING_TIME_MS = 3500;
+/** How long a phone visitor has with the homepage before the chat comes up. */
+const INTRO_SHEET_DELAY_MS = 5500;
 
 type Sheet = "chat" | "contact" | null;
 
@@ -421,34 +428,61 @@ export default function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(CONTACT_OPEN_EVENT, onContact);
   }, [router]);
 
-  // Phones: the chat comes up on its own for the introduction on a fresh
-  // load, then slides away a beat after its last bubble lands. From then on
-  // it only opens when the visitor taps the docked composer.
+  // Phones: the chat comes up on its own for the introduction a few seconds
+  // into a fresh load, then slides away a beat after its last bubble lands.
+  // From then on it only opens when the visitor taps the docked composer.
   useEffect(() => {
     if (!isPhone() || landingPath.current !== "/") return;
     introSheet.current = true;
-    // After the first paint, so the sheet is seen sliding up over the page.
-    const raise = window.requestAnimationFrame(() => {
-      if (!introSheet.current) return;
-      setSheet("chat");
-    });
 
+    let raised = false;
+    let done = false;
     let closeTimer = 0;
-    function onIntroDone() {
-      if (!introSheet.current) return;
+
+    const raiseTimer = window.setTimeout(() => {
+      // Not over a page the visitor has moved on to, or a menu or sheet
+      // they have opened in the meantime.
+      if (!introSheet.current || window.location.pathname !== "/") {
+        introSheet.current = false;
+        return;
+      }
+      if (shellRef.current?.classList.contains("is-menu-open")) {
+        introSheet.current = false;
+        return;
+      }
+      raised = true;
+      setSheet((open) => open ?? "chat");
+      scheduleClose();
+    }, INTRO_SHEET_DELAY_MS);
+
+    // Read for INTRO_READING_TIME_MS once the sheet is up and the last bubble
+    // has landed, whichever comes later.
+    function scheduleClose() {
+      if (!raised || !done) return;
       closeTimer = window.setTimeout(() => {
         if (!introSheet.current) return;
         introSheet.current = false;
         setSheet((open) => (open === "chat" ? null : open));
       }, INTRO_READING_TIME_MS);
     }
+
+    function onIntroDone() {
+      if (!introSheet.current) return;
+      done = true;
+      scheduleClose();
+    }
     window.addEventListener(CHAT_INTRO_DONE_EVENT, onIntroDone);
     return () => {
       window.removeEventListener(CHAT_INTRO_DONE_EVENT, onIntroDone);
-      window.cancelAnimationFrame(raise);
+      window.clearTimeout(raiseTimer);
       window.clearTimeout(closeTimer);
     };
   }, []);
+
+  // The phone intro waits for its sheet before it starts typing.
+  useEffect(() => {
+    if (sheet === "chat") window.dispatchEvent(new Event(CHAT_SHEET_OPEN_EVENT));
+  }, [sheet]);
 
   /**
    * Taps on the docked composer open the chat sheet and move straight into its
