@@ -534,7 +534,7 @@ html[data-terminal] .home-chat {
   }
 
   .app-shell__chat .home-chat__scroll {
-    padding: 5px 15px;
+    padding: 5px 15px 16px;
   }
 
   .app-shell__chat .home-chat__row:last-child > .home-chat__links {

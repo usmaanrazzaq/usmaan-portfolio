@@ -126,6 +126,7 @@ function dockPlaceholder(path: string, topic: ChatTopic | undefined) {
 
 /** The width below which the shell is the phone layout (app-shell.css). */
 const PHONE_QUERY = "(max-width: 1023px)";
+const INTRO_READING_TIME_MS = 3500;
 
 function isPhone() {
   return window.matchMedia(PHONE_QUERY).matches;
@@ -297,22 +298,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
   // it only opens when the visitor taps the docked composer.
   useEffect(() => {
     if (!isPhone() || landingPath.current !== "/") return;
-    const seenKey = "chat-intro-seen";
-    try {
-      if (window.sessionStorage.getItem(seenKey)) return;
-    } catch {
-      // The shell still keeps the intro to one showing during navigation.
-    }
     introSheet.current = true;
     // After the first paint, so the sheet is seen sliding up over the page.
     const raise = window.requestAnimationFrame(() => {
       if (!introSheet.current) return;
       setSheet("chat");
-      try {
-        window.sessionStorage.setItem(seenKey, "1");
-      } catch {
-        // Storage may be unavailable in an embedded browser.
-      }
     });
 
     let closeTimer = 0;
@@ -322,7 +312,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         if (!introSheet.current) return;
         introSheet.current = false;
         setSheet((open) => (open === "chat" ? null : open));
-      }, 1600);
+      }, INTRO_READING_TIME_MS);
     }
     window.addEventListener(CHAT_INTRO_DONE_EVENT, onIntroDone);
     return () => {
