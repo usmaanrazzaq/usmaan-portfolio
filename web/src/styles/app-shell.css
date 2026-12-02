@@ -626,16 +626,25 @@ html[data-terminal] .home-chat {
     pointer-events: none;
   }
 
-  /* Frosted glass behind the composer, light or dark with the theme, so the
-     page never shows through around it. It runs on past the dock's foot to
-     fill the strip behind a floating browser toolbar (iOS Safari), which
-     would otherwise show the page scrolling under it. */
+  /* The frame behind the composer: frosted glass above it, then solid page
+     colour from its foot down, so nothing scrolls into view beneath the
+     field. It runs half a screen on past the dock's foot, because iOS
+     Safari's floating toolbar (and the keyboard) can lift the fixed dock
+     off the bottom edge; the solid run keeps the page covered there too. */
+  .app-shell__dock {
+    --dock-solid-from: 60px;
+  }
+
   .app-shell__dock::before {
     content: "";
     position: absolute;
-    inset: 0 0 -120px;
+    inset: 0 0 -50vh;
     z-index: -1;
-    background: rgb(from var(--home-interface-bg) r g b / 72%);
+    background: linear-gradient(
+      to bottom,
+      rgb(from var(--home-interface-bg) r g b / 72%) var(--dock-solid-from),
+      var(--home-interface-bg) var(--dock-solid-from)
+    );
     -webkit-backdrop-filter: var(--home-frost);
     backdrop-filter: var(--home-frost);
   }
@@ -731,6 +740,10 @@ html[data-terminal] .home-chat {
     border: 0;
     border-radius: 24px 24px 0 0;
     background: var(--home-interface-bg);
+    /* A solid copy of the sheet half a screen below it: when the browser's
+       toolbar or the keyboard lifts the sheet, it still hides the page under
+       its foot. (The sheet clips its own overflow, so a pseudo-element can't.) */
+    box-shadow: 0 50vh 0 var(--home-interface-bg);
     transform: translateY(100%);
     visibility: hidden;
     transition:
@@ -809,6 +822,7 @@ html[data-terminal] .home-chat {
   }
 
   html[data-terminal] .app-shell__dock {
+    --dock-solid-from: 50px;
     padding: 0 0 calc(34px + env(safe-area-inset-bottom) / 2);
     border-top: 0;
   }
