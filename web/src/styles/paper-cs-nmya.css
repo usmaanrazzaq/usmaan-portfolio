@@ -67,7 +67,7 @@
 }
 
 .paper-cs--nmya .paper-cs__findings .research-findings__intro p {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 400;
   line-height: 1.55;
   color: var(--cs-ink);
@@ -152,7 +152,7 @@
 }
 
 .paper-cs--nmya .paper-cs__findings .research-findings__desc {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 400;
   line-height: 1.55;
   color: var(--cs-muted);

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SHARE_OPEN_GRAPH, SHARE_TWITTER } from "@/lib/share";
 import AboutContent from "@/components/AboutContent";
-import HomeShell from "@/components/HomeShell";
 
 // The About-only layout. Everything else — chrome, type, tokens — is shared
 // with the homepage.
@@ -30,8 +29,8 @@ export const metadata: Metadata = {
 
 export default function About() {
   return (
-    <HomeShell className="paper-about" labelledBy="about-title" current="about">
+    <section className="paper-about" aria-labelledby="about-title">
       <AboutContent />
-    </HomeShell>
+    </section>
   );
 }

@@ -10,6 +10,14 @@ import { useEffect, useRef } from "react";
 export default function WorkStack({ children }: { children: React.ReactNode }) {
   const stackRef = useRef<HTMLDivElement>(null);
 
+  // The Rented prototype script fills every [data-rp-embed] on the page when it
+  // loads. Coming back to the homepage from another page in the shell is a
+  // client-side navigation, with a fresh showcase host and no new load, so
+  // ask it to fill that one; init() skips hosts it has already filled.
+  useEffect(() => {
+    window.RentedPrototype?.init();
+  }, []);
+
   useEffect(() => {
     const cases = stackRef.current?.querySelectorAll<HTMLElement>(".paper-home__case");
     if (!cases?.length) return;
@@ -36,7 +44,7 @@ export default function WorkStack({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div ref={stackRef} className="mt-5 flex flex-col gap-0 to-md:mt-7">
+    <div ref={stackRef} className="flex flex-col gap-10">
       {children}
     </div>
   );

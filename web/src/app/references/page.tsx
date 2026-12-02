@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import HomeShell from "@/components/HomeShell";
 import ReferencesContent from "@/components/ReferencesContent";
 import { LOCAL_REFERENCES } from "@/data/references";
 import { getArenaReferences } from "@/lib/arena";
@@ -37,8 +36,12 @@ export default async function References() {
   const references = arena.length ? arena : LOCAL_REFERENCES;
 
   return (
-    <HomeShell className="paper-references" labelledBy="references-title" current={null}>
+    // Outside the app shell: References opens in its own tab, with no nav.
+    <main
+      className="paper-home paper-references mx-auto w-[min(1512px,100%)] px-gutter pt-7 pb-20 font-sans text-base leading-[1.55] to-md:px-5 to-md:pt-5 to-md:pb-16"
+      aria-labelledby="references-title"
+    >
       <ReferencesContent references={references} />
-    </HomeShell>
+    </main>
   );
 }

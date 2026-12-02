@@ -1,6 +1,8 @@
+import Link from "next/link";
+
 /**
  * The About page body, ported from pages/about.html in the static site. The
- * chrome comes from HomeShell, so this is the hidden heading, the photo, the
+ * chrome comes from AppShell, so this is the hidden heading, the photo, the
  * bio, and the experience list only.
  */
 
@@ -70,11 +72,9 @@ export default function AboutContent() {
               {JOBS.map((job) => (
                 <li className="paper-about__job" key={job.company}>
                   <div className="paper-about__job-top">
-                    {/* Plain anchors, like the case study links elsewhere: the
-                        Rented prototype script mounts once per document load. */}
-                    <a className="paper-about__company" href={job.href}>
+                    <Link className="paper-about__company" href={job.href}>
                       {job.company}
-                    </a>
+                    </Link>
                     <span className="paper-about__dates">{job.dates}</span>
                   </div>
                   <p className="paper-about__role">{job.role}</p>

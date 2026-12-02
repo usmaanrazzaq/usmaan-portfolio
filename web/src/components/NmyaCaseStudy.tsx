@@ -11,17 +11,9 @@ import {
   initChartScrollTriggers,
   initMetricUnderlineScrollTriggers,
 } from "@/lib/rented/charts";
+import { scrollTriggersFollowPanel } from "@/lib/panelScroll";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
-
-// "Wireframe & Development" is shortened: a directory row has to fit one line.
-const DIRECTORY = [
-  { id: "overview-heading", label: "Overview" },
-  { id: "outcome-heading", label: "Outcome" },
-  { id: "problem-heading", label: "Problem" },
-  { id: "research-heading", label: "User Research" },
-  { id: "wireframe-heading", label: "Wireframe" },
-];
 
 export default function NmyaCaseStudy() {
   const rootRef = useRef<HTMLElement>(null);
@@ -30,6 +22,7 @@ export default function NmyaCaseStudy() {
   useGSAP(
     () => {
       if (!rootRef.current) return;
+      scrollTriggersFollowPanel(rootRef.current);
       initChartScrollTriggers(rootRef.current);
       initMetricUnderlineScrollTriggers(rootRef.current);
       initResearchFindings(rootRef.current);
@@ -44,7 +37,7 @@ export default function NmyaCaseStudy() {
 
   return (
     <>
-      <PaperCsChrome className="paper-cs--nmya" ref={rootRef} directory={DIRECTORY}>
+      <PaperCsChrome className="paper-cs--nmya" ref={rootRef}>
         <header className="paper-cs__header">
           <h1 id="cs-title">National Muslim Youth Association</h1>
 

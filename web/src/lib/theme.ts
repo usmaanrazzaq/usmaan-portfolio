@@ -1,10 +1,17 @@
-export type Theme = "light" | "dark";
+/**
+ * Light, dark, and terminal. Terminal is a dark variant: <html> carries
+ * `data-theme="dark"` for it too, so every dark rule (the `dark:` variant, the
+ * case studies' dark tokens) still applies, and `data-terminal` layers the
+ * terminal look on top of that.
+ */
+export type Theme = "light" | "dark" | "terminal";
 
 export const THEME_STORAGE_KEY = "theme";
 
 export const THEME_COLORS: Record<Theme, string> = {
   light: "#ffffff",
   dark: "#0e0e10",
+  terminal: "#0e0e10",
 };
 
 /**
@@ -15,25 +22,34 @@ export const THEME_COLORS: Record<Theme, string> = {
 export const THEME_INIT_SCRIPT = `(function () {
   try {
     var stored = localStorage.getItem('theme');
-    var theme = stored === 'dark' || stored === 'light'
+    var theme = stored === 'dark' || stored === 'light' || stored === 'terminal'
       ? stored
       : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    var color = theme === 'dark' ? '#0e0e10' : '#ffffff';
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.style.colorScheme = theme;
-    document.documentElement.style.backgroundColor = color;
+    var base = theme === 'light' ? 'light' : 'dark';
+    var color = base === 'dark' ? '#0e0e10' : '#ffffff';
+    var root = document.documentElement;
+    root.setAttribute('data-theme', base);
+    if (theme === 'terminal') root.setAttribute('data-terminal', '');
+    root.style.colorScheme = base;
+    root.style.backgroundColor = color;
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', color);
   } catch (e) {}
 })();`;
 
+function isTheme(value: string | null): value is Theme {
+  return value === "light" || value === "dark" || value === "terminal";
+}
+
 export function getPreferredTheme(): Theme {
-  const attr = document.documentElement.getAttribute("data-theme");
+  const root = document.documentElement;
+  const attr = root.getAttribute("data-theme");
+  if (attr === "dark" && root.hasAttribute("data-terminal")) return "terminal";
   if (attr === "dark" || attr === "light") return attr;
 
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === "dark" || stored === "light") return stored;
+    if (isTheme(stored)) return stored;
   } catch {
     // Private mode or blocked storage: fall through to the OS preference.
   }
@@ -92,10 +108,13 @@ export function applyTheme(theme: Theme) {
 
 function setTheme(theme: Theme) {
   const color = THEME_COLORS[theme];
+  const base = theme === "light" ? "light" : "dark";
+  const root = document.documentElement;
 
-  document.documentElement.setAttribute("data-theme", theme);
-  document.documentElement.style.colorScheme = theme;
-  document.documentElement.style.backgroundColor = color;
+  root.setAttribute("data-theme", base);
+  root.toggleAttribute("data-terminal", theme === "terminal");
+  root.style.colorScheme = base;
+  root.style.backgroundColor = color;
 
   // Keeps Safari/iOS status and toolbar chrome in sync with the site theme.
   let meta = document.querySelector('meta[name="theme-color"]');

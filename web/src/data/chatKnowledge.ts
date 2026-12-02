@@ -23,8 +23,10 @@ import type { LocaleReplies } from "./chatLocales/types";
 import { heroLink, type ChatCommand, type ChatIcon } from "./heroChat";
 import { projects, type Project } from "./projects";
 
-/** A plain text bubble, or a link bubble. */
-export type ReplyBubble = string | { text: string; href: string; icon?: ChatIcon };
+/** A plain text bubble, a link bubble, or a project's link card. */
+export type ReplyBubble =
+  | string
+  | { text: string; href: string; icon?: ChatIcon; project?: Project["slug"] };
 
 export type Intent = {
   id: string;
@@ -126,23 +128,23 @@ function projectIntents(): Intent[] {
     const aliases = [project.title.toLowerCase(), ...(talk?.aliases ?? [])];
     const caseId = `project-${project.slug}-open`;
 
-    const offer = project.caseHref
-      ? "Want to read the case study?"
-      : project.siteHref
-        ? "Want to see the live site?"
-        : null;
+    // The reply ends on the project's link card: the case study, or the live
+    // site when there is none. "Yes" still opens it (`more`, below).
+    const href = project.caseHref ?? project.siteHref;
+    const card: ReplyBubble[] = href
+      ? [{ text: project.title, href, project: project.slug }]
+      : [];
 
     const intent: Intent = {
       id: `project-${project.slug}`,
       phrases: aliases,
       weight: 3,
-      replies: [[...lines, ...(offer ? [offer] : [])]],
-      more: offer ? caseId : undefined,
-      localize: ({ projects: told, ui }) => {
+      replies: [[...lines, ...card]],
+      more: href ? caseId : undefined,
+      localize: ({ projects: told }) => {
         const translated = told[project.slug];
         if (!translated) return undefined;
-        const ask = project.caseHref ? ui.offerCase : project.siteHref ? ui.offerSite : null;
-        return [[...translated, ...(ask ? [ask] : [])]];
+        return [[...translated, ...card]];
       },
     };
 
@@ -591,11 +593,33 @@ const TOPICS: Intent[] = [
       "claude",
       "automated",
       "human",
+      "real usmaan",
+      "the real usmaan",
+      "the real you",
+      "is this you",
+      "is this really you",
+      "is it really you",
+      "is this usmaan",
+      "are you usmaan",
+      "are you really usmaan",
+      "who am i talking to",
+      "am i talking to",
+      "talking to a person",
+      "are you alive",
+      "sentient",
     ],
     replies: [
       [
-        "Honest answer: you're talking to a scripted version of me.",
-        "The real one answers through the contact form. Type 'contact' and it'll open.",
+        "Real-ish. I'm the version of Usmaan that lives in the portfolio: same opinions, no coffee breaks.",
+        "The real one reads everything sent through the contact form. Type 'contact' and it'll open.",
+      ],
+      [
+        "Still the understudy, still fully committed to the role.",
+        "If you need the original, 'contact' gets you there.",
+      ],
+      [
+        "Third time asking. I respect the persistence.",
+        "I'm scripted, he's real, and he'd genuinely like to hear from you. Type 'contact'.",
       ],
     ],
     more: "contact-open",
@@ -741,6 +765,81 @@ const TOPICS: Intent[] = [
   { id: "github", phrases: ["github", "git hub"], weight: 2, replies: [[heroLink("github")]] },
   { id: "twitter", phrases: ["twitter", "tweet", "on x"], weight: 2, replies: [[heroLink("x")]] },
   { id: "arena", phrases: ["arena", "are na"], weight: 2, replies: [[heroLink("arena")]] },
+
+  // Questions about taste and the site itself, answered in character.
+  {
+    id: "taste",
+    phrases: [
+      "favorite font",
+      "favourite font",
+      "favorite typeface",
+      "favourite typeface",
+      "helvetica",
+      "comic sans",
+      "favorite color",
+      "favourite color",
+      "favorite colour",
+      "favourite colour",
+    ],
+    replies: [
+      [
+        "Helvetica, and I'm not sorry about it.",
+        "Comic Sans has its place. That place is not here.",
+      ],
+      ["Still Helvetica. A grid and one good typeface solve most problems."],
+    ],
+  },
+  {
+    id: "secret",
+    phrases: ["easter egg", "easter eggs", "any secrets", "secret feature", "hidden feature", "hidden features", "surprise me"],
+    replies: [
+      [
+        "There's one, but it only shows up once a year.",
+        "Hint: my birthday's in December. Come back then and say hi to the portrait.",
+      ],
+      [
+        "Another hint: try the terminal button in the corner.",
+        "It doesn't do anything useful. It just looks great.",
+      ],
+    ],
+  },
+  {
+    id: "coffee",
+    phrases: ["coffee", "tea", "caffeine", "matcha", "espresso", "latte"],
+    replies: [
+      ["Coffee, mostly. It's load-bearing.", "Want to talk design over one? Type 'contact'."],
+    ],
+    more: "contact-open",
+  },
+  {
+    id: "life",
+    phrases: ["meaning of life", "purpose of life", "what is life", "life the universe and everything"],
+    replies: [
+      ["42. Also good kerning.", "For anything less cosmic, ask me about my work."],
+    ],
+  },
+  {
+    id: "hack",
+    // Terminal-flavoured pokes; nothing a question about the work would say.
+    phrases: ["sudo", "rm rf", "hack you", "hack this", "hacker", "hacking", "drop table", "ls la", "whoami"],
+    replies: [
+      [
+        "Nice try. The terminal look is purely cosmetic.",
+        "Though if you like it, there's a button in the corner that makes the whole site look like one.",
+      ],
+      ["Access denied. Politely."],
+    ],
+  },
+  {
+    id: "versus",
+    phrases: ["figma or sketch", "sketch or figma", "tabs or spaces", "tabs vs spaces", "light or dark", "dark mode or light mode", "mac or pc", "mac or windows", "iphone or android"],
+    replies: [
+      [
+        "Figma, spaces, Mac, and dark mode after 9pm.",
+        "Strong opinions, loosely held. Except the spaces.",
+      ],
+    ],
+  },
 
   // Small talk. A greeting that comes with a question loses to the
   // question; the matcher says hello first.
@@ -951,15 +1050,15 @@ export const INTENTS: Intent[] = [...projectIntents(), ...TOPICS];
 
 /** What is said when nothing matched, in turn. */
 export const MISSES: ReplyBubble[][] = [
-  ["Hmm, that one's not in my script.", "Try asking about my process, a project like Rented, or what I'm working on."],
-  ["I'm a scripted version of me, so that went over my head.", "Type 'help' to see what I can answer."],
-  ["Good question. Wrong chat, though.", "Try 'portfolio', 'about', or 'contact'."],
+  ["That one's off-script, and I don't improvise well.", "Try asking about my process, a project like Rented, or what I'm working on."],
+  ["You've found the edge of my script. Very few people make it out here.", "Type 'help' for the things I actually know."],
+  ["Great question for the real me. I'm more of a demo.", "Try 'portfolio', 'about', or 'contact'."],
 ];
 
 /** After this many misses in a row, the reply offers the real Usmaan instead. */
 export const MISSES_BEFORE_HANDOFF = 2;
 
 export const HANDOFF: ReplyBubble[] = [
-  "That sounds like a question for the real me.",
-  "Want me to open the contact form?",
+  "Okay, you've officially out-asked my script.",
+  "Want me to open the contact form so the real me can answer?",
 ];

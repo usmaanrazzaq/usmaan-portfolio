@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { MEDIA_HEIGHT, MEDIA_WIDTH, type Project } from "@/data/projects";
 
@@ -44,17 +45,27 @@ function ProjectLink({
   ariaLabel?: string;
   children: ReactNode;
 } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "className" | "aria-label" | "children">) {
-  const external = isExternalHref(href);
+  // Outside sites open in a new tab; case studies open in the shell's panel,
+  // client-side, so the chat beside it stays as it is.
+  if (isExternalHref(href)) {
+    return (
+      <a
+        className={className}
+        href={href}
+        aria-label={ariaLabel}
+        target="_blank"
+        rel="noopener noreferrer"
+        {...rest}
+      >
+        {children}
+      </a>
+    );
+  }
+
   return (
-    <a
-      className={className}
-      href={href}
-      aria-label={ariaLabel}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      {...rest}
-    >
+    <Link className={className} href={href} aria-label={ariaLabel} {...rest}>
       {children}
-    </a>
+    </Link>
   );
 }
 
@@ -157,38 +168,63 @@ function TitleLink({ href, children }: { href?: string; children: ReactNode }) {
   );
 }
 
+/** The terminal theme's prompt chevron, which leads each button there. */
+function PromptIcon() {
+  return (
+    <svg
+      className="paper-home__cta-prompt"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10 6L16 12L10 18" />
+    </svg>
+  );
+}
+
+/**
+ * One project in the work panel, from the "Main - Homepage" frames: the
+ * display on top, then the title and dates, the headline, the description,
+ * and the buttons.
+ */
 export default function CaseCard({ project }: { project: Project }) {
   const href = projectHref(project);
 
   return (
-    <article
-      className="paper-home__case flex items-start justify-between gap-5 to-lg:flex-col to-lg:justify-start"
-      data-work={project.slug}
-    >
-      <div className="flex w-[min(100%,var(--home-copy))] shrink-0 flex-col items-start gap-2.5 to-lg:w-full">
-        <div className="flex w-full items-baseline justify-between gap-4 to-sm:flex-col to-sm:items-start to-sm:gap-1">
-          <h2 className="text-ink min-w-0 text-xl leading-[1.4] font-medium">
+    <article className="paper-home__case flex flex-col gap-2.5 to-shell:gap-[15px]" data-work={project.slug}>
+      <CaseMedia project={project} />
+
+      <div className="flex w-full flex-col items-start gap-2.5 px-[5px]">
+        <div className="flex w-full items-baseline justify-between gap-4">
+          <h2 className="text-ink min-w-0 text-lg leading-[1.4] font-medium to-shell:text-base">
             <TitleLink href={href}>{project.title}</TitleLink>
           </h2>
-          <p className="text-muted shrink-0 text-sm leading-[1.4] font-normal whitespace-nowrap">
+          <p className="text-muted shrink-0 text-sm leading-[1.4] font-normal whitespace-nowrap to-shell:text-xs">
             {project.date}
           </p>
         </div>
 
-        <h3 className="text-ink text-lg leading-[1.4] font-medium">
+        <h3 className="text-ink text-base leading-[1.4] font-medium to-shell:text-sm">
           <TitleLink href={href}>{project.headline}</TitleLink>
         </h3>
 
-        <p className="text-ink max-w-full text-base leading-[1.55] font-normal">
+        <p className="text-ink max-w-full text-sm leading-[1.55] font-normal to-shell:text-xs">
           {project.description}
         </p>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {project.caseHref && (
-            <a className="paper-home__cta" href={project.caseHref}>
+            <Link className="paper-home__cta" href={project.caseHref}>
+              <PromptIcon />
               Read Case Study
               <ArrowIcon />
-            </a>
+            </Link>
           )}
           {project.siteHref && (
             <a
@@ -197,14 +233,13 @@ export default function CaseCard({ project }: { project: Project }) {
               target="_blank"
               rel="noopener noreferrer"
             >
+              <PromptIcon />
               View Website
               <ArrowIcon />
             </a>
           )}
         </div>
       </div>
-
-      <CaseMedia project={project} />
     </article>
   );
 }

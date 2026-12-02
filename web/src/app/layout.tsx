@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
-import ContactModal from "@/components/ContactModal";
 import { SHARE_OPEN_GRAPH, SHARE_TWITTER } from "@/lib/share";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -48,8 +47,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="bg-page text-ink min-h-screen font-sans text-base leading-[1.55]">
         {children}
-
-        <ContactModal />
 
         {/* The Rented prototype is shared with the static case study, so it stays
             a plain script that mounts itself into every [data-rp-embed] — the

@@ -5,18 +5,21 @@
  * scoped to .paper-about, so the homepage and the case studies are untouched.
  */
 
-/* Same element as .paper-home, so this has to beat HomeShell's Tailwind pb-20. */
-.paper-home.paper-about {
-  padding-bottom: 100px;
+/*
+ * The "About" frame's panel: the photo over the bio and experience, one
+ * 536px column centred in the work panel.
+ */
+.paper-about__layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  padding: 35px 15px;
 }
 
-.paper-about__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 536px) minmax(0, 537px);
-  gap: 20px;
-  justify-content: center;
-  margin-top: 40px;
-  align-items: start;
+.paper-about__photo,
+.paper-about__content {
+  width: min(100%, 536px);
 }
 
 .paper-about__photo {
@@ -40,19 +43,18 @@
 .paper-about__content {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 15px;
   min-width: 0;
 }
 
 .paper-about__bio {
   display: flex;
   flex-direction: column;
-  gap: 1.4em;
+  gap: 15px;
 }
 
 .paper-about__bio p {
   margin: 0;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 16px;
   font-weight: 400;
   line-height: 1.55;
@@ -61,7 +63,6 @@
 
 .paper-about__experience h2 {
   margin: 0;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 18px;
   font-weight: 500;
   line-height: 1.4;
@@ -70,7 +71,7 @@
 
 .paper-about__jobs {
   list-style: none;
-  margin: 40px 0 0;
+  margin: 15px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -91,7 +92,6 @@
 }
 
 .paper-about__company {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 18px;
   font-weight: 500;
   line-height: 1.4;
@@ -113,7 +113,6 @@
 
 .paper-about__dates {
   flex-shrink: 0;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.4;
@@ -123,45 +122,34 @@
 
 .paper-about__role {
   margin: 0;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 16px;
   font-weight: 400;
   line-height: 1.55;
   color: var(--home-ink);
 }
 
-@media (max-width: 1100px) {
+/* Phones, from the "Mobile About" frame: the column runs edge to edge and the
+   type steps down. */
+@media (max-width: 1023px) {
   .paper-about__layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 24px;
-  }
-}
-
-@media (max-width: 768px) {
-  .paper-home.paper-about {
-    padding-bottom: 72px;
+    padding: 15px 10px;
   }
 
-  .paper-about__layout {
-    grid-template-columns: 1fr;
-    gap: 32px;
-  }
-
+  .paper-about__photo,
   .paper-about__content {
-    gap: 32px;
+    width: 100%;
   }
 
-  .paper-about__jobs {
-    margin-top: 24px;
-  }
-
-  .paper-about__job-top {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
+  .paper-about__bio p,
+  .paper-about__role,
   .paper-about__dates {
-    white-space: normal;
+    font-size: 14px;
+    line-height: normal;
+  }
+
+  .paper-about__experience h2,
+  .paper-about__company {
+    font-size: 16px;
   }
 }
 

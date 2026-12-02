@@ -1,0 +1,854 @@
+/*
+ * —— App shell ——
+ *
+ * The "Nav bar - Compact" frame: one card, 1728 x 980 on a 1920 x 1080
+ * screen, holding a 65px rail on the left (portrait, connect links,
+ * appearance toggles) and, beside it, the chat and the work panel splitting
+ * the width under a strip carrying the site links as tabs, over the panel. The card keeps
+ * the frame's 96px / 50px margins on a big screen and closes them to 20px on
+ * a laptop, filling the viewport's height either way, so the page itself
+ * never scrolls: the chat thread and the work panel scroll inside it.
+ *
+ * Below 1024px it is the phone layout from the "Mobile" frames instead
+ * (bottom of this file).
+ */
+.app-shell {
+  --shell-pad-x: clamp(20px, calc((100vw - 1728px) / 2), 96px);
+  --shell-pad-y: clamp(20px, 4.63vh, 50px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--shell-pad-y) var(--shell-pad-x);
+  overflow: hidden;
+  font-family: var(--font-sans);
+}
+
+.app-shell__card {
+  display: grid;
+  grid-template-columns: 65px minmax(0, 1fr);
+  width: min(1728px, 100%);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--home-nav-panel);
+  box-shadow: var(--home-shell-shadow);
+}
+
+/* —— Rail —— */
+.app-shell__side {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  color: var(--home-shell-ink);
+}
+
+/* The connect links fill the rail's middle, centred between portrait and toggles. */
+.app-shell__connect {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+  margin: 0;
+  padding: 15px 0;
+  list-style: none;
+}
+
+.app-shell__connect-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 35px;
+  border: 0.5px solid var(--home-bubble-edge);
+  border-radius: 5px;
+  background: var(--home-bubble);
+  color: var(--home-ink);
+  transition:
+    filter 220ms var(--ease-out-expo),
+    transform 220ms var(--ease-out-expo);
+}
+
+.app-shell__connect-link:active {
+  transform: scale(0.94);
+}
+
+.app-shell__toggles {
+  flex-direction: column;
+  padding: 15px;
+}
+
+.app-shell__toggles .app-shell__toggle {
+  width: 35px;
+  height: 35px;
+}
+
+/*
+ * The rail is icons only, so each one names itself in a tip beside it after a
+ * short hover (or at once on keyboard focus).
+ */
+.app-shell__side [data-tip] {
+  position: relative;
+}
+
+.app-shell__side [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  z-index: 1;
+  padding: 5px 9px;
+  border: 0.5px solid var(--home-bubble-edge);
+  border-radius: 7px;
+  background: var(--home-interface-bg);
+  box-shadow: 0 4px 14px var(--home-shadow-faint);
+  color: var(--home-ink);
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-4px, -50%);
+  transition:
+    opacity 140ms ease,
+    transform 220ms var(--ease-out-expo);
+}
+
+@media (hover: hover) {
+  .app-shell__side [data-tip]:hover::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+    transition-delay: 220ms;
+  }
+
+  .app-shell__connect:hover .app-shell__connect-link:hover,
+  .app-shell__toggles:hover .app-shell__toggle:hover {
+    filter: brightness(0.95);
+  }
+}
+
+.app-shell__side [data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* The portrait (and, on phones, the name beside it) leads home. */
+.app-shell__home {
+  display: flex;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 200ms ease;
+}
+
+.app-shell__home:active {
+  opacity: 0.6;
+}
+
+.app-shell__home:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 4px;
+}
+
+/* —— Tabs —— */
+.app-shell__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/*
+ * The tabs line up over the work panel, which starts halfway across: the left
+ * padding is that half, and they sit at its right end. Where the panel is too
+ * narrow for all five, they shrink down to their labels and then reach left
+ * over the chat rather than cut a label short.
+ */
+.app-shell__tabs {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 5px 10px 5px 50%;
+}
+
+/*
+ * The current page's tab sits on a tile of the panel's own colour. One tile
+ * serves every tab and slides between them, stretching to each one's width,
+ * so moving from page to page reads as one motion along the row.
+ */
+.app-shell__tab-indicator {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: var(--tab-width, 0);
+  height: 35px;
+  border-radius: 4px;
+  background: var(--home-interface-bg);
+  box-shadow: 0 0.5px 1.5px var(--home-shadow-faint);
+  opacity: var(--tab-opacity, 0);
+  transform: translateX(var(--tab-x, 0));
+  transition:
+    transform 460ms var(--ease-out-expo),
+    width 460ms var(--ease-out-expo),
+    opacity 200ms ease;
+  pointer-events: none;
+}
+
+.app-shell__tabs[data-snap] .app-shell__tab-indicator {
+  transition: opacity 200ms ease;
+}
+
+.app-shell__tab,
+.app-shell__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 35px;
+  padding: 10px 5px;
+  border-radius: 4px;
+  color: var(--home-shell-ink);
+  font-size: 16px;
+  line-height: normal;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 200ms ease;
+}
+
+.app-shell__tab {
+  position: relative;
+  flex: 0 1 150px;
+  min-width: min-content;
+  font-size: 14px;
+}
+
+.app-shell__link-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell__tab svg,
+.app-shell__link svg,
+.app-shell__toggle {
+  color: var(--home-shell-icon);
+}
+
+/* The tabs: 14px labels beside 14px icons, each in a 16px slot. The phone
+   menu's list: 16px labels beside 16px icons (18px on phones, below). */
+.app-shell__tab svg,
+.app-shell__link svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.app-shell__tab svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+}
+
+.app-shell__toggle {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    transform 220ms var(--ease-out-expo);
+}
+
+.app-shell__toggle:active {
+  transform: scale(0.94);
+}
+
+.app-shell__tab:focus-visible,
+.app-shell__link:focus-visible,
+.app-shell__connect-link:focus-visible,
+.app-shell__toggle:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .app-shell__tab:not([aria-current="page"]):hover,
+  .app-shell__link:hover,
+  .app-shell__toggle:hover {
+    background-color: var(--home-pill);
+  }
+}
+
+/* Phone-only parts of the shell. */
+.app-shell__nav,
+.app-shell__drawer-close,
+.app-shell__drawer-shade,
+.app-shell__topbar,
+.app-shell__dock,
+.app-shell__scrim,
+.app-shell__contact-sheet,
+.app-shell__sheet-head {
+  display: none;
+}
+
+/* —— Chat and work panel —— */
+.app-shell__body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.app-shell__chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 0.5px solid var(--home-interface-edge);
+  border-radius: 16px 0 0 16px;
+  background: var(--home-interface-bg);
+  overflow: hidden;
+}
+
+.app-shell__panel {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  background: var(--home-interface-bg);
+  color: var(--home-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell__panel {
+    scroll-behavior: auto;
+  }
+}
+
+/* —— Terminal —— */
+html[data-terminal] .app-shell {
+  --terminal-font-size: var(--text-sm);
+  --terminal-nav-font-size: var(--text-base);
+}
+
+html[data-terminal] .app-shell__nav {
+  --terminal-font-size: var(--terminal-nav-font-size);
+}
+
+/* Match the Terminal scale across route styles and utilities. Embedded
+   artwork and reaction glyphs keep their own internal scale. */
+@scope (html[data-terminal] .app-shell) to ([data-rp-embed], svg, .home-chat__picker, .home-chat__tapback) {
+  :scope, * {
+    font-size: var(--terminal-font-size) !important;
+  }
+}
+
+html[data-terminal] .app-shell__panel,
+html[data-terminal] .home-chat {
+  font-family: var(--terminal-main-font);
+}
+
+/*
+ * —— Phones and tablets ——
+ * The "Mobile" frames. The panel is the page: it scrolls with the window,
+ * between a top bar (portrait, name, menu button) and a composer docked to the
+ * foot of the screen over a fade of the page's colour. The sidebar becomes a
+ * drawer revealed along the right edge. Sending from the
+ * docked composer slides the chat up as a sheet over a scrim, its thread
+ * starting from a single greeting (paper-home.css); Contact slides the
+ * contact form up the same way.
+ */
+@media (max-width: 1023px) {
+  .app-shell {
+    --drawer-width: min(85vw, 360px);
+    --drawer-radius: 28px;
+    --drawer-offset: 0px;
+    /* How far the menu travels for each pixel the page does (see below). */
+    --drawer-parallax: 0.3;
+    --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+    padding: 0;
+    overflow: clip visible;
+    background: var(--home-interface-bg);
+  }
+
+  html.is-shell-covered,
+  html.is-shell-covered body {
+    overflow: hidden;
+  }
+
+  .app-shell__card {
+    display: block;
+    height: auto;
+    overflow: visible;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* The desktop's column wrappers step aside: the panel is the page, and the
+     chat a sheet over it. The tabs and the rail's links are desktop-only. */
+  .app-shell__main,
+  .app-shell__body {
+    display: contents;
+  }
+
+  .app-shell__tabs,
+  .app-shell__connect {
+    display: none;
+  }
+
+  /* —— Top bar —— */
+  .app-shell__topbar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 20px;
+    background: var(--home-interface-bg);
+  }
+
+  .app-shell__menu-button,
+  .app-shell__sheet-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .app-shell__menu-button {
+    width: 40px;
+    height: 40px;
+    margin-right: -10px;
+    border-radius: 8px;
+    color: var(--home-shell-icon);
+  }
+
+  .app-shell__sheet-close {
+    min-height: 30px;
+    padding: 10px;
+    color: var(--terminal-icon-color);
+  }
+
+  .app-shell__menu-button:focus-visible,
+  .app-shell__sheet-close:focus-visible {
+    outline: 2px solid var(--home-accent);
+    outline-offset: 2px;
+  }
+
+  /* The header, page and composer travel together, keeping their normal
+     scroll and fixed positioning whenever the drawer is closed. */
+  .app-shell.is-menu-open {
+    --drawer-offset: var(--drawer-width);
+  }
+
+  .app-shell__topbar,
+  .app-shell__panel,
+  .app-shell__dock {
+    transition: translate 330ms var(--sheet-ease);
+  }
+
+  .app-shell:is(.is-menu-open, [data-drawer-dragging]) :is(.app-shell__topbar, .app-shell__panel, .app-shell__dock) {
+    translate: calc(0px - var(--drawer-offset)) 0;
+  }
+
+  .app-shell__side {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 42;
+    align-items: stretch;
+    justify-content: space-between;
+    width: var(--drawer-width);
+    padding-inline: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--home-interface-bg);
+    /*
+     * The menu sits under the page rather than sliding in beside it, as X's
+     * does: the page is pulled aside on top, its rounded, shadowed edge passing
+     * over the menu, and the menu drifts out from behind it a third as fast.
+     * It is clipped to the strip the page has uncovered, so none of it shows
+     * past the page's edge. Both follow --drawer-offset, the finger's position
+     * while dragging, so the gesture and the tap play the same motion.
+     */
+    transform: translateX(calc((var(--drawer-width) - var(--drawer-offset)) * var(--drawer-parallax)));
+    clip-path: inset(0 0 0 calc((var(--drawer-width) - var(--drawer-offset)) * (1 - var(--drawer-parallax))));
+    visibility: hidden;
+    transition:
+      transform 330ms var(--sheet-ease),
+      clip-path 330ms var(--sheet-ease),
+      visibility 0s linear 330ms;
+  }
+
+  /* Its contents come up out of the page's shadow as they are uncovered. */
+  .app-shell__side > * {
+    opacity: var(--drawer-content-opacity, 0.35);
+    transition: opacity 330ms var(--sheet-ease);
+  }
+
+  .app-shell.is-menu-open .app-shell__side > * {
+    opacity: var(--drawer-content-opacity, 1);
+  }
+
+  .app-shell:is(.is-menu-open, [data-drawer-dragging]) .app-shell__side {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .app-shell__drawer-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 43;
+    display: block;
+    translate: calc(0px - var(--drawer-offset)) 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: translate 330ms var(--sheet-ease), opacity 330ms var(--sheet-ease);
+  }
+
+  /* The page scrolls behind a fixed header and dock. Trim their shared
+     viewport edge on this layer so the curve follows the finger at any scroll position. */
+  .app-shell__drawer-shade::before,
+  .app-shell__drawer-shade::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .app-shell__drawer-shade::before {
+    background:
+      radial-gradient(circle at bottom left, transparent calc(var(--drawer-radius) - 0.5px), var(--home-interface-bg) var(--drawer-radius)) top right,
+      radial-gradient(circle at top left, transparent calc(var(--drawer-radius) - 0.5px), var(--home-interface-bg) var(--drawer-radius)) bottom right;
+    background-size: var(--drawer-radius) var(--drawer-radius);
+    background-repeat: no-repeat;
+  }
+
+  .app-shell__drawer-shade::after {
+    border-radius: 0 var(--drawer-radius) var(--drawer-radius) 0;
+    background: var(--home-scrim);
+    box-shadow: 4px 0 18px rgb(0 0 0 / 30%);
+    opacity: var(--drawer-shade-opacity, 0.55);
+  }
+
+  .app-shell:is(.is-menu-open, [data-drawer-dragging]) .app-shell__drawer-shade {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .app-shell[data-drawer-dragging] :is(.app-shell__side, .app-shell__side > *, .app-shell__topbar, .app-shell__panel, .app-shell__dock, .app-shell__drawer-shade) {
+    transition: none;
+  }
+
+  .app-shell__side-head {
+    display: none;
+  }
+
+  .app-shell__drawer-close {
+    align-self: flex-end;
+    flex-shrink: 0;
+    margin: 8px 0 0;
+  }
+
+  .app-shell__nav {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 15px;
+    width: 100%;
+    padding: 20px 0;
+  }
+
+  .app-shell__toggles {
+    flex-direction: row;
+    padding: 15px 0;
+  }
+
+  .app-shell__toggles .app-shell__toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .app-shell__side [data-tip]::after {
+    content: none;
+  }
+
+  .app-shell__link {
+    font-size: 18px;
+    line-height: 1.28571;
+  }
+
+  .app-shell__link svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .app-shell__side > :last-child {
+    padding-bottom: calc(15px + env(safe-area-inset-bottom));
+  }
+
+  /* —— Page —— */
+  .app-shell__panel {
+    overflow: visible;
+    padding: 56px 0 118px;
+  }
+
+  /* —— Docked composer —— */
+  .app-shell__dock {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 118px;
+    padding: 0 10px calc(34px + env(safe-area-inset-bottom) / 2);
+    background-image: linear-gradient(
+      rgb(from var(--home-interface-bg) r g b / 0%) 0%,
+      rgb(from var(--home-interface-bg) r g b / 92%) 38%,
+      var(--home-interface-bg) 100%
+    );
+    pointer-events: none;
+  }
+
+  .app-shell__dock-field,
+  .app-shell__chat .home-chat__composer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: 50px;
+    padding: 0 10px 0 18px;
+    border: 0.5px solid var(--home-bubble-edge);
+    border-radius: var(--radius-pill);
+    background: var(--home-chat-glass);
+    box-shadow:
+      0 6px 20px var(--home-shadow-faint),
+      0 1px 3px var(--home-shadow-faint);
+    -webkit-backdrop-filter: var(--home-frost);
+    backdrop-filter: var(--home-frost);
+    pointer-events: auto;
+  }
+
+  /* The docked composer is a button: a tap opens the chat sheet's field. */
+  .app-shell__dock-field {
+    color: var(--home-ink);
+    font: inherit;
+    text-align: left;
+    cursor: text;
+  }
+
+  .app-shell__dock-text {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    height: 20px;
+  }
+
+  .app-shell__dock-text .home-chat__placeholder,
+  .app-shell__dock-static {
+    font-size: 15px;
+    line-height: 1.28;
+  }
+
+  .app-shell__dock-static {
+    overflow: hidden;
+    color: var(--home-placeholder);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-shell__dock-field:focus-visible {
+    outline: 2px solid var(--home-accent);
+    outline-offset: 3px;
+  }
+
+  .app-shell__dock-field .home-chat__prompt {
+    display: none;
+  }
+
+  /* —— Sheets —— */
+  .app-shell__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: block;
+    background: var(--home-scrim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 320ms ease;
+  }
+
+  .app-shell.is-chat-open .app-shell__scrim,
+  .app-shell.is-contact-open .app-shell__scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .app-shell__chat,
+  .app-shell__contact-sheet {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 138px);
+    padding: 10px 10px 0;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    background: var(--home-interface-bg);
+    transform: translateY(100%);
+    visibility: hidden;
+    transition:
+      transform 460ms var(--sheet-ease),
+      visibility 0s linear 460ms;
+  }
+
+  .app-shell.is-chat-open .app-shell__chat,
+  .app-shell.is-contact-open .app-shell__contact-sheet {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform 460ms var(--sheet-ease),
+      visibility 0s;
+  }
+
+  .app-shell__chat,
+  .app-shell.is-chat-open .app-shell__chat {
+    transition-duration: 240ms, 0s;
+  }
+
+  .app-shell__chat {
+    transition-delay: 0s, 240ms;
+  }
+
+  /* The header is the sheet's handle: pulling it down closes the sheet. */
+  .app-shell__sheet-head {
+    display: flex;
+    flex-shrink: 0;
+    touch-action: none;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 8px 0;
+  }
+
+  .app-shell__sheet-head.is-end {
+    justify-content: flex-end;
+  }
+
+  .app-shell__sheet-head > div {
+    min-height: 32px;
+  }
+
+  .app-shell__sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The chat inside its sheet: no date bar, the composer docked at the foot. */
+  .app-shell__chat .home-chat__datebar {
+    display: none;
+  }
+
+  .app-shell__chat .home-chat__scroll {
+    padding: 5px 15px 16px;
+  }
+
+  .app-shell__chat .home-chat__row:last-child > .home-chat__links {
+    margin-bottom: 6px;
+  }
+
+  .app-shell__chat .home-chat__bar {
+    padding: 0 0 calc(34px + env(safe-area-inset-bottom) / 2);
+  }
+
+  .app-shell__chat .home-chat__composer input,
+  .app-shell__chat .home-chat__placeholder {
+    font-size: 15px;
+  }
+
+  html[data-terminal] .app-shell {
+    --terminal-font-size: var(--text-xs);
+    --terminal-nav-font-size: var(--text-sm);
+  }
+
+  html[data-terminal] .app-shell__dock {
+    padding-inline: 0;
+    background: var(--terminal-background);
+    height: auto;
+    padding-bottom: calc(34px + env(safe-area-inset-bottom) / 2);
+  }
+
+  html[data-terminal] .app-shell__dock-field,
+  html[data-terminal] .app-shell__chat .home-chat__composer {
+    border-width: 0.5px 0;
+    border-color: rgba(130, 130, 130, 0.5);
+    border-radius: var(--terminal-radius);
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 0 12px;
+  }
+
+  html[data-terminal] .app-shell__dock-field .home-chat__prompt {
+    display: block;
+    flex-shrink: 0;
+    color: var(--terminal-icon-color);
+  }
+
+  html[data-terminal] .app-shell__dock-text .home-chat__placeholder,
+  html[data-terminal] .app-shell__dock-static {
+    color: var(--terminal-text-color);
+    font-family: var(--terminal-main-font);
+  }
+
+  html[data-terminal] .app-shell__dock .home-chat__send {
+    display: none;
+  }
+
+  html[data-terminal] .app-shell__chat .home-chat__bar {
+    margin-inline: -10px;
+  }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  .app-shell__topbar,
+  .app-shell__panel,
+  .app-shell__dock,
+  .app-shell__drawer-shade,
+  .app-shell__side,
+  .app-shell__side > *,
+  .app-shell__chat,
+  .app-shell__contact-sheet,
+  .app-shell__scrim {
+    transition: none !important;
+  }
+}

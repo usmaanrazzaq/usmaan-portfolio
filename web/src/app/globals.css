@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "../styles/paper-home.css";
-@import "../styles/contact-modal.css";
+@import "../styles/app-shell.css";
+@import "../styles/contact-view.css";
 
 /*
  * Theme is an attribute on <html>, set by the blocking script in the root
@@ -17,6 +18,8 @@
 @custom-variant to-lg (@media (max-width: 1200px));
 @custom-variant to-md (@media (max-width: 768px));
 @custom-variant to-sm (@media (max-width: 600px));
+/* The app shell's phone and tablet layout (app-shell.css): top bar, sheets, side menu. */
+@custom-variant to-shell (@media (max-width: 1023px));
 
 /* Design tokens, lifted verbatim from home.css. */
 :root {
@@ -33,9 +36,20 @@
   --home-media-bg: #eeecec;
   --home-accent: #2f5bea;
   /* Hero chat: received and sent bubbles, and the received bubble's hairline. */
-  --home-bubble: #efefef;
+  --home-bubble: #f8f7f3;
   --home-bubble-edge: rgba(209, 204, 204, 0.5);
-  --home-bubble-sent: #3c97ff;
+  /*
+   * The send button's grey and its return-key glyph, and the visitor's own
+   * bubbles: blue with white type on light, the send button's grey with dark
+   * type on dark.
+   */
+  --home-bubble-sent: #e0e0e2;
+  --home-send-icon: #444444;
+  --bubble-light-sent: #2f5bea;
+  --bubble-dark-sent: #e0e0e2;
+  --text-dark: #2b2b2b;
+  --home-bubble-out: var(--bubble-light-sent);
+  --home-bubble-out-ink: #ffffff;
   /* The hero chat card's colour (the tapback badge's ring) and its soft lift. */
   --home-chat-card: #f5f3ef;
   --home-chat-card-shadow: 0 2px 9px 2px rgba(174, 171, 166, 0.25);
@@ -55,6 +69,44 @@
   /* The floating nav's own edge: the same grey, at half strength. */
   --home-nav-hairline: rgba(141, 141, 146, 0.5);
   --home-frost: blur(24px) saturate(180%);
+  /* The composer's typed placeholder, and the portrait's hairline. */
+  --home-placeholder: #929292;
+  --home-avatar-border: rgba(184, 184, 184, 0.5);
+  /* A case study's tab in the composer. */
+  --home-topic: #f0f0f0;
+  /* The chat's project link card: its lift and the "Read case study" grey. */
+  --home-shadow-faint: rgba(0, 0, 0, 0.08);
+  --home-link-muted: #717171;
+  /* The card stays white on the dark theme too, as in the "Mobile Chat - Dark" frame. */
+  --home-card: #ffffff;
+  /* What dims the page behind a sheet on phones. */
+  --home-scrim: rgba(43, 43, 43, 0.2);
+  /* The contact form: its fields, their placeholder, the submit button, errors. */
+  --home-field: rgba(231, 231, 231, 0.5);
+  --cm-placeholder: #bfbfbf;
+  --cm-error: #b42318;
+  --home-submit: #2b2b2b;
+  --home-submit-ink: #ffffff;
+  /*
+   * The app frame: the card the sidebar sits on, the chat and work panels on
+   * it, the hairline between those two, the sidebar's type and icons, and the
+   * card's lift off the page.
+   */
+  --home-nav-panel: #f4f3f1;
+  --home-interface-bg: #ffffff;
+  --home-interface-edge: rgba(43, 43, 43, 0.5);
+  --home-shell-ink: #2b2b2b;
+  --home-shell-icon: #2b2b2b;
+  --home-shell-shadow: 0 2px 10px 2px rgba(0, 0, 0, 0.25);
+  /* The terminal theme's palette (html[data-terminal], below). */
+  --terminal-background: #121212;
+  --terminal-nav-panel: #242526;
+  --terminal-text-color: #828282;
+  --terminal-icon-color: #828282;
+  --terminal-cmd-color: #969ccf;
+  --terminal-main-font: Menlo, ui-monospace, "SF Mono", Monaco, monospace;
+  --terminal-radius: 0px;
+  --terminal-prompt-band: rgba(43, 43, 43, 0.5);
   --home-gutter: 25px;
   --home-copy: 536px;
   --home-media: 906px;
@@ -91,7 +143,36 @@ html[data-theme="dark"] {
   --home-hairline: rgba(255, 255, 255, 0.22);
   --home-nav-hairline: rgba(255, 255, 255, 0.22);
   --home-frost: blur(24px) saturate(140%);
+  --home-nav-panel: #2b2b2b;
+  --home-interface-bg: #252525;
+  --home-interface-edge: rgba(255, 255, 255, 0.22);
+  --home-shell-ink: #f4f3f1;
+  --home-shell-icon: #f4f3f1;
+  --home-topic: #1b1b1b;
+  --home-bubble-out: var(--bubble-dark-sent);
+  --home-bubble-out-ink: var(--text-dark);
+  --cm-error: #f97066;
+  --home-submit: var(--home-bubble-sent);
+  --home-submit-ink: var(--text-dark);
   background-color: var(--home-bg);
+}
+
+/*
+ * Terminal: the dark theme (data-theme stays "dark", so every dark rule still
+ * holds) in grey monospace on near-black, with square bubbles and none of the
+ * glass. The extra attribute in the selector is there to outrank the case
+ * studies' own dark tokens in paper-cs-theme.css.
+ */
+html[data-theme="dark"][data-terminal] {
+  --home-ink: var(--terminal-text-color);
+  --home-muted: var(--terminal-text-color);
+  --home-nav-panel: var(--terminal-nav-panel);
+  --home-interface-bg: var(--terminal-background);
+  --home-shell-ink: var(--terminal-text-color);
+  --home-shell-icon: var(--terminal-icon-color);
+  --home-shell-shadow: 0 2px 10px 2px rgba(244, 243, 241, 0.25);
+  --cs-ink: var(--terminal-text-color);
+  --cs-muted: var(--terminal-text-color);
 }
 
 @theme inline {
@@ -108,11 +189,22 @@ html[data-theme="dark"] {
   --color-accent: var(--home-accent);
   --color-bubble: var(--home-bubble);
   --color-bubble-sent: var(--home-bubble-sent);
+  --color-bubble-out: var(--home-bubble-out);
+  --color-bubble-out-ink: var(--home-bubble-out-ink);
+  --color-send-icon: var(--home-send-icon);
   --color-bubble-edge: var(--home-bubble-edge);
   --color-glass: var(--home-glass);
   --color-hairline: var(--home-hairline);
+  --color-placeholder: var(--home-placeholder);
+  --color-avatar-edge: var(--home-avatar-border);
+  --color-nav-panel: var(--home-nav-panel);
+  --color-interface: var(--home-interface-bg);
+  --color-shell-ink: var(--home-shell-ink);
+  --color-shell-icon: var(--home-shell-icon);
+  --color-terminal-cmd: var(--terminal-cmd-color);
 
   --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-terminal: var(--terminal-main-font);
 
   --radius-media: 10px;
   --radius-pill: 100px;
@@ -133,11 +225,10 @@ html {
 /*
  * Cross-document view transitions.
  *
- * The nav tabs are deliberately plain anchors -- the Rented prototype script
- * mounts once per document load -- so routing stays a real browser navigation.
- * This hands the cross-fade to the browser instead of a client-side router,
- * which means none of that constraint has to change. Firefox has no support
- * yet and simply gets the instant swap it has today.
+ * Moving between the pages inside the app shell is client-side, so the chat
+ * stays mounted, and these only play on real document loads (a reload, or a
+ * link from outside the shell). Firefox has no support yet and simply gets
+ * the instant swap.
  */
 @view-transition {
   navigation: auto;

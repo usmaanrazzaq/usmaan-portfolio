@@ -6,6 +6,10 @@
  * ConnectLinks), so each needs an `icon`; `text` is its accessible name.
  */
 
+import type { Project } from "./projects";
+
+type ProjectSlug = Project["slug"];
+
 export type ChatIcon = "linkedin" | "instagram" | "github" | "x" | "resume" | "arena";
 
 export type ChatMessage = {
@@ -13,6 +17,8 @@ export type ChatMessage = {
   text: string;
   href?: string;
   icon?: ChatIcon;
+  /** A reply's link to one of the projects, drawn as its link card. */
+  project?: ProjectSlug;
 };
 
 export const HERO_CHAT: ChatMessage[] = [
@@ -45,6 +51,23 @@ export const HERO_CHAT: ChatMessage[] = [
   { id: "arena", text: "Are.na", href: "https://www.are.na/usmaan-r/channels", icon: "arena" },
 ];
 
+/**
+ * The hero's connect links (LinkedIn through Are.na), in the order they are
+ * sent. On desktop they live in the sidebar's rail instead of the thread.
+ */
+export const CONNECT_LINKS = HERO_CHAT.filter(
+  (message): message is ChatMessage & { href: string; icon: ChatIcon } =>
+    Boolean(message.href && message.icon),
+);
+
+/**
+ * The desktop script: the sidebar already carries the connect links, so the
+ * thread skips "Connect with me:" and the row of icons after it.
+ */
+export const HERO_CHAT_DESKTOP = HERO_CHAT.filter(
+  (message) => message.id !== "connect" && !message.href,
+);
+
 /** One of the hero's own link bubbles (LinkedIn, Resume, ...), by its id. */
 export function heroLink(id: string): { text: string; href: string; icon?: ChatIcon } {
   const message = HERO_CHAT.find((candidate) => candidate.id === id);
@@ -54,8 +77,9 @@ export function heroLink(id: string): { text: string; href: string; icon?: ChatI
 
 /**
  * What a reply can do once it has landed (see src/data/chatKnowledge.ts).
- * `scroll` stays on the page and moves to the element with that id; `open` is
- * a full document navigation; `contact` opens the contact modal over the page.
+ * `scroll` stays on the page and moves to the element with that id; `open`
+ * goes to that page (in the shell's panel, or a new tab for References);
+ * `contact` opens the contact form.
  */
 export type ChatCommand = { scroll: string } | { open: string } | { contact: true };
 
