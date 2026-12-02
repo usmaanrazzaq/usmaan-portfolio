@@ -8,3 +8,6 @@ export const CONTACT_OPEN_EVENT = "contact:open";
 
 /** The chat's introduction has finished landing (the phone sheet can close). */
 export const CHAT_INTRO_DONE_EVENT = "chat:intro-done";
+
+/** Reveal and unlock the page before a chat command scrolls to its content. */
+export const CHAT_REVEAL_PAGE_EVENT = "chat:reveal-page";

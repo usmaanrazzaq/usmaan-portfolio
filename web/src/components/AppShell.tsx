@@ -17,7 +17,7 @@ import { trackDrawer } from "@/lib/mobileDrawer";
 import { trackSheetDrag } from "@/lib/sheetDrag";
 import { CONNECT_LINKS } from "@/data/heroChat";
 import { projects } from "@/data/projects";
-import { CHAT_INTRO_DONE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
+import { CHAT_INTRO_DONE_EVENT, CHAT_REVEAL_PAGE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
 import { PHONE_QUERY, isPhone } from "@/lib/shellLayout";
 
 /** Which sidebar link reads as the current page; case studies have none. */
@@ -251,6 +251,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       stopTracking?.();
       if (!mobile.matches) {
         setMenuOpen(false);
+        setSheet(null);
         return;
       }
       if (sheet || !shellRef.current || !sideRef.current || !topbarRef.current) return;
@@ -344,6 +345,55 @@ export default function AppShell({ children }: { children: ReactNode }) {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [covered, menuOpen]);
+
+  // The contact sheet is outside the card, so its background can be made
+  // inert as a unit. Keep Tab inside and restore focus to a visible control.
+  useEffect(() => {
+    if (sheet !== "contact" || !isPhone()) return;
+    const dialog = contactRef.current;
+    if (!dialog) return;
+    const fallback = menuButtonRef.current;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const background = [topbarRef.current, shellRef.current?.querySelector<HTMLElement>(".app-shell__card"),
+      shellRef.current?.querySelector<HTMLElement>(".app-shell__dock")].filter((node): node is HTMLElement => !!node);
+    const wasInert = background.map(node => node.inert);
+    background.forEach(node => { node.inert = true; });
+    dialog.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+    function trap(event: KeyboardEvent) {
+      if (event.key !== "Tab" || !dialog) return;
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]',
+      )).filter(node => node.getClientRects().length > 0);
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!dialog.contains(document.activeElement) ||
+          (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
+    document.addEventListener("keydown", trap);
+    return () => {
+      background.forEach((node, index) => { node.inert = wasInert[index]; });
+      document.removeEventListener("keydown", trap);
+      const visible = previous?.isConnected && previous.getClientRects().length &&
+        getComputedStyle(previous).visibility !== "hidden" && !previous.closest("[inert]");
+      (visible ? previous : fallback)?.focus({ preventScroll: true });
+    };
+  }, [sheet]);
+
+  useEffect(() => {
+    function revealPage() {
+      if (!isPhone()) return;
+      introSheet.current = false;
+      flushSync(() => {
+        setMenuOpen(false);
+        setSheet(null);
+      });
+    }
+    window.addEventListener(CHAT_REVEAL_PAGE_EVENT, revealPage);
+    return () => window.removeEventListener(CHAT_REVEAL_PAGE_EVENT, revealPage);
+  }, []);
 
   // An open sheet can be pulled down by its header to close it.
   useEffect(() => {
@@ -614,7 +664,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         }}
       />
 
-      <div ref={contactRef} className="app-shell__contact-sheet" role="dialog" aria-label="Contact">
+      <div ref={contactRef} className="app-shell__contact-sheet" role="dialog" aria-modal={sheet === "contact" ? true : undefined} aria-label="Contact">
         <div className="app-shell__sheet-head is-end">
           <button
             type="button"

@@ -41,7 +41,7 @@ import {
 } from "@/lib/chatMatcher";
 import { projects, type Project } from "@/data/projects";
 import { REACTIONS, type Reaction, type Reactions } from "@/lib/chatReactions";
-import { CHAT_INTRO_DONE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
+import { CHAT_INTRO_DONE_EVENT, CHAT_REVEAL_PAGE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
 import { isPhone } from "@/lib/shellLayout";
 
 /**
@@ -193,7 +193,7 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
   const scrollRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const caseFollowUp = useRef<string[]>([]);
+  const caseFollowUp = useRef<{ slug: string; more: string[] } | null>(null);
   const lastTop = useRef<number | null>(null);
   // What the conversation has offered and repeated so far. Only replies read
   // it, so it never needs a render.
@@ -356,7 +356,7 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
       : previous;
     let reply = respond(text, context, locale);
     const remaining = caseFollowUp.current;
-    caseFollowUp.current = [];
+    caseFollowUp.current = null;
 
     const asked = words(text).join(" ");
     const named = projects.filter(project =>
@@ -369,7 +369,10 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     // The work a question is about: the one it names, or else the case study
     // open in the panel. Naming two leaves it to the scripted replies.
     const here = activeTopic ? projects.find(project => project.slug === activeTopic.slug) : undefined;
-    const work = named.length === 1 ? named[0] : named.length === 0 ? here : undefined;
+    const continuedWork = followUp && remaining?.more.length
+      ? projects.find(project => project.slug === remaining.slug)
+      : undefined;
+    const work = named.length === 1 ? named[0] : named.length === 0 ? continuedWork ?? here : undefined;
     const elsewhere = work !== undefined && work !== here;
     const navigation = /^(?:(?:show|open|view|see|go to) (?:me )?(?:the |your )?)?(?:portfolio|work|projects|case studies)$/.test(asked);
     const topical = !reply.intent || CASE_TOPICS.has(reply.intent) || reply.intent.startsWith("project-");
@@ -379,8 +382,8 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     const asksWork = work && !navigation && (elsewhere ? asksCaseDetail(text) : topical);
 
     let excerpts: CaseStudyAnswer = { bubbles: [], more: [] };
-    if (followUp && remaining.length) {
-      excerpts = { bubbles: remaining.slice(0, 1), more: remaining.slice(1) };
+    if (followUp && remaining?.more.length) {
+      excerpts = { bubbles: remaining.more.slice(0, 1), more: remaining.more.slice(1) };
     } else if (work && asksWork) {
       // Another page's copy has to be fetched first: show the dots meanwhile.
       if (elsewhere) setTyping(true);
@@ -398,7 +401,7 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     }
 
     if (work && excerpts.bubbles.length) {
-      caseFollowUp.current = excerpts.more;
+      caseFollowUp.current = { slug: work.slug, more: excerpts.more };
       // Away from the work's page, end on its link card, as the scripted
       // project replies do.
       const href = work.caseHref ?? work.siteHref;
@@ -482,6 +485,7 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
         run({ open: "/" });
         return;
       }
+      window.dispatchEvent(new Event(CHAT_REVEAL_PAGE_EVENT));
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
       return;
