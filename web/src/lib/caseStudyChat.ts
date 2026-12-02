@@ -55,7 +55,8 @@ function spokenList(value: string) {
  * 2025" rather than "It ran...".
  */
 function spokenField(label: string, value: string, subject?: string) {
-  const on = subject ? `On ${subject}, ` : "";
+  // "For On The Run Studio," rather than "On On The Run Studio,".
+  const on = subject ? `${/^on\b/i.test(subject) ? "For" : "On"} ${subject}, ` : "";
   const it = subject ?? "It";
   switch (label) {
     case "Role":
@@ -67,8 +68,12 @@ function spokenField(label: string, value: string, subject?: string) {
       if (/^present$/i.test(to)) return `I've been working on ${subject ?? "it"} since ${from}.`;
       return `${it} ran from ${from} to ${to}.`;
     }
-    case "Scope":
-      return `${on}${subject ? "the" : "The"} scope covered ${spokenList(value)}.`;
+    case "Scope": {
+      // In chat he is a Product Designer only, so front-end work is not named.
+      const scope = value.split(/\s*,\s*/).filter((item) => !/\bfront[- ]?end\b/i.test(item));
+      if (!scope.length) return `${on}${subject ? "it" : "It"} was a product design project.`;
+      return `${on}${subject ? "the" : "The"} scope covered ${spokenList(scope.join(", "))}.`;
+    }
     case "Collaborators": {
       if (/^(?:independent|solo|none)$/i.test(value)) return `I worked on ${subject ?? "it"} independently.`;
       const people = value.split(/\s*,\s*/).map(person => person.toLowerCase());

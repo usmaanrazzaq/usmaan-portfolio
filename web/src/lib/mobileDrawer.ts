@@ -21,6 +21,7 @@ export function trackDrawer(
     shell.removeAttribute("data-drawer-dragging");
     shell.style.removeProperty("--drawer-offset");
     shell.style.removeProperty("--drawer-shade-opacity");
+    shell.style.removeProperty("--drawer-content-opacity");
   }
 
   function start(event: TouchEvent) {
@@ -56,6 +57,7 @@ export function trackDrawer(
     offset = Math.max(0, Math.min(touch.width, touch.start + openingDistance));
     shell.style.setProperty("--drawer-offset", offset + "px");
     shell.style.setProperty("--drawer-shade-opacity", String(0.55 * offset / touch.width));
+    shell.style.setProperty("--drawer-content-opacity", String(0.35 + 0.65 * offset / touch.width));
   }
 
   function end(event: TouchEvent) {

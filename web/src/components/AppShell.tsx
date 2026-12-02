@@ -520,7 +520,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
       className={`app-shell paper-home${menuOpen ? " is-menu-open" : ""}${sheet ? ` is-${sheet}-open` : ""}`}
     >
       <header ref={topbarRef} className="app-shell__topbar" inert={menuOpen}>
-        <ShellAvatar compact />
+        <Link href="/" className="app-shell__home" aria-label="Usmaan Razzaq, home">
+          <ShellAvatar compact />
+        </Link>
         <button
           type="button"
           ref={menuButtonRef}
@@ -540,7 +542,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <div className="app-shell__card">
         <aside ref={sideRef} id="site-menu" className="app-shell__side">
           <div className="app-shell__side-head flex h-[100px] w-full shrink-0 flex-col justify-center p-[15px]">
-            <ShellAvatar showName={false} />
+            <Link href="/" className="app-shell__home" aria-label="Usmaan Razzaq, home">
+              <ShellAvatar showName={false} />
+            </Link>
           </div>
           <button
             ref={closeMenuRef}

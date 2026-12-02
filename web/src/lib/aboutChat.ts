@@ -26,9 +26,19 @@ function sentences(text: string) {
   return text.split(/(?<=[.!?])\s+(?=[A-Z“"0-9])/).filter(Boolean);
 }
 
+/**
+ * In chat Usmaan is a Product Designer, full stop. A second title the About
+ * page pairs with it ("and Front-End Developer") is left out of what is
+ * quoted, and so is a sentence about front-end work.
+ */
+function asProductDesigner(text: string) {
+  return sentences(text.replace(/\s*(?:and|&)\s*(?:a\s+)?front[- ]?end developer\b/gi, ""))
+    .filter((sentence) => !/\bfront[- ]?end\b/i.test(sentence));
+}
+
 function readAbout(root: Element): About {
   const [bio, influences] = Array.from(root.querySelectorAll(".paper-about__bio p")).map(
-    (paragraph) => sentences(copy(paragraph)),
+    (paragraph) => asProductDesigner(copy(paragraph)),
   );
   const jobs = Array.from(root.querySelectorAll(".paper-about__job")).map((job) => ({
     company: copy(job.querySelector(".paper-about__company")),
@@ -95,8 +105,8 @@ const TOPICS: { pattern: RegExp; answer: (about: About) => string }[] = [
     answer: (about) => pick(about.bio, /\b(passionate|at the core|believe)\b/i),
   },
   {
-    pattern: /\b(front[- ]?end|develop\w*|code|coding|skills?|learn\w*)\b/i,
-    answer: (about) => pick(about.bio, /\b(front-end|scrimba|bridges design and code)\b/i),
+    pattern: /\b(skills?|learn\w*|craft)\b/i,
+    answer: (about) => pick(about.bio, /\b(bridges design and code|passionate)\b/i),
   },
 ];
 

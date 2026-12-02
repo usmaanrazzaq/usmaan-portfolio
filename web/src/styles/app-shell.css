@@ -3,8 +3,8 @@
  *
  * The "Nav bar - Compact" frame: one card, 1728 x 980 on a 1920 x 1080
  * screen, holding a 65px rail on the left (portrait, connect links,
- * appearance toggles) and, beside it, the site links as a row of tabs over the
- * chat and the work panel, the last two splitting the width. The card keeps
+ * appearance toggles) and, beside it, the chat and the work panel splitting
+ * the width under a strip carrying the site links as tabs, over the panel. The card keeps
  * the frame's 96px / 50px margins on a big screen and closes them to 20px on
  * a laptop, filling the viewport's height either way, so the page itself
  * never scrolls: the chat thread and the work panel scroll inside it.
@@ -139,6 +139,25 @@
   transform: translate(0, -50%);
 }
 
+/* The portrait (and, on phones, the name beside it) leads home. */
+.app-shell__home {
+  display: flex;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 200ms ease;
+}
+
+.app-shell__home:active {
+  opacity: 0.6;
+}
+
+.app-shell__home:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 4px;
+}
+
 /* —— Tabs —— */
 .app-shell__main {
   display: flex;
@@ -147,12 +166,19 @@
   min-height: 0;
 }
 
+/*
+ * The tabs line up over the work panel, which starts halfway across: the left
+ * padding is that half, and they sit at its right end. Where the panel is too
+ * narrow for all five, they shrink down to their labels and then reach left
+ * over the chat rather than cut a label short.
+ */
 .app-shell__tabs {
   position: relative;
   display: flex;
   flex-shrink: 0;
-  gap: 15px;
-  padding: 5px 10px;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 5px 10px 5px 50%;
 }
 
 /*
@@ -200,8 +226,8 @@
 
 .app-shell__tab {
   position: relative;
-  flex: 0 1 200px;
-  min-width: 0;
+  flex: 0 1 150px;
+  min-width: min-content;
   font-size: 14px;
 }
 
@@ -345,6 +371,8 @@ html[data-terminal] .home-chat {
     --drawer-width: min(85vw, 360px);
     --drawer-radius: 28px;
     --drawer-offset: 0px;
+    /* How far the menu travels for each pixel the page does (see below). */
+    --drawer-parallax: 0.3;
     --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
     display: block;
     height: auto;
@@ -452,9 +480,31 @@ html[data-terminal] .home-chat {
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--home-interface-bg);
-    transform: translateX(calc(100% - var(--drawer-offset)));
+    /*
+     * The menu sits under the page rather than sliding in beside it, as X's
+     * does: the page is pulled aside on top, its rounded, shadowed edge passing
+     * over the menu, and the menu drifts out from behind it a third as fast.
+     * It is clipped to the strip the page has uncovered, so none of it shows
+     * past the page's edge. Both follow --drawer-offset, the finger's position
+     * while dragging, so the gesture and the tap play the same motion.
+     */
+    transform: translateX(calc((var(--drawer-width) - var(--drawer-offset)) * var(--drawer-parallax)));
+    clip-path: inset(0 0 0 calc((var(--drawer-width) - var(--drawer-offset)) * (1 - var(--drawer-parallax))));
     visibility: hidden;
-    transition: transform 330ms var(--sheet-ease), visibility 0s linear 330ms;
+    transition:
+      transform 330ms var(--sheet-ease),
+      clip-path 330ms var(--sheet-ease),
+      visibility 0s linear 330ms;
+  }
+
+  /* Its contents come up out of the page's shadow as they are uncovered. */
+  .app-shell__side > * {
+    opacity: var(--drawer-content-opacity, 0.35);
+    transition: opacity 330ms var(--sheet-ease);
+  }
+
+  .app-shell.is-menu-open .app-shell__side > * {
+    opacity: var(--drawer-content-opacity, 1);
   }
 
   .app-shell:is(.is-menu-open, [data-drawer-dragging]) .app-shell__side {
@@ -503,7 +553,7 @@ html[data-terminal] .home-chat {
     pointer-events: auto;
   }
 
-  .app-shell[data-drawer-dragging] :is(.app-shell__side, .app-shell__topbar, .app-shell__panel, .app-shell__dock, .app-shell__drawer-shade) {
+  .app-shell[data-drawer-dragging] :is(.app-shell__side, .app-shell__side > *, .app-shell__topbar, .app-shell__panel, .app-shell__dock, .app-shell__drawer-shade) {
     transition: none;
   }
 
@@ -795,6 +845,7 @@ html[data-terminal] .home-chat {
   .app-shell__dock,
   .app-shell__drawer-shade,
   .app-shell__side,
+  .app-shell__side > *,
   .app-shell__chat,
   .app-shell__contact-sheet,
   .app-shell__scrim {
