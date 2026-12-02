@@ -972,7 +972,7 @@ html[data-terminal] .home-chat__card-arrow--inline {
   transform: translateY(18px);
   transition:
     opacity 700ms ease,
-    transform 700ms ease;
+    transform 800ms var(--ease-out-expo);
   will-change: opacity, transform;
 }
 

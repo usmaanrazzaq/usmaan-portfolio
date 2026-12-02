@@ -51,6 +51,23 @@ export const HERO_CHAT: ChatMessage[] = [
   { id: "arena", text: "Are.na", href: "https://www.are.na/usmaan-r/channels", icon: "arena" },
 ];
 
+/**
+ * The hero's connect links (LinkedIn through Are.na), in the order they are
+ * sent. On desktop they live in the sidebar's rail instead of the thread.
+ */
+export const CONNECT_LINKS = HERO_CHAT.filter(
+  (message): message is ChatMessage & { href: string; icon: ChatIcon } =>
+    Boolean(message.href && message.icon),
+);
+
+/**
+ * The desktop script: the sidebar already carries the connect links, so the
+ * thread skips "Connect with me:" and the row of icons after it.
+ */
+export const HERO_CHAT_DESKTOP = HERO_CHAT.filter(
+  (message) => message.id !== "connect" && !message.href,
+);
+
 /** One of the hero's own link bubbles (LinkedIn, Resume, ...), by its id. */
 export function heroLink(id: string): { text: string; href: string; icon?: ChatIcon } {
   const message = HERO_CHAT.find((candidate) => candidate.id === id);

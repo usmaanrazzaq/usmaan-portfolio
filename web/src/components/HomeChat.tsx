@@ -14,7 +14,9 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReplyBubble } from "@/data/chatKnowledge";
-import { caseStudyAnswer } from "@/lib/caseStudyChat";
+import { aboutAnswer } from "@/lib/aboutChat";
+import { asksCaseDetail, caseStudyAnswer, type CaseStudyAnswer } from "@/lib/caseStudyChat";
+import { projectArticle, readPage } from "@/lib/pageSource";
 import {
   loadReplies,
   prefetchPreferred,
@@ -24,6 +26,7 @@ import {
 import {
   CHAT_PLACEHOLDERS,
   HERO_CHAT,
+  HERO_CHAT_DESKTOP,
   type ChatCommand,
   type ChatIcon,
   type ChatMessage,
@@ -39,6 +42,7 @@ import {
 import { projects, type Project } from "@/data/projects";
 import { REACTIONS, type Reaction, type Reactions } from "@/lib/chatReactions";
 import { CHAT_INTRO_DONE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
+import { isPhone } from "@/lib/shellLayout";
 
 /**
  * A scripted bubble, a visitor's own (`from: "me"`), or a reply to one.
@@ -91,6 +95,9 @@ const CASE_TOPICS = new Set([
   "work", "who", "background", "research", "tools", "team", "process", "hardest", "code",
   "inspiration", "mobile", "philosophy", "site", "test", "clients",
 ]);
+
+/** The topics the About page answers better than a scripted line. */
+const ABOUT_INTENTS = new Set(["who", "background", "inspiration", "philosophy"]);
 
 const CASE_SECTION_BY_INTENT: Record<string, string> = {
   tools: "tools", team: "collaborators", research: "research", process: "process", hardest: "challenge",
@@ -161,6 +168,9 @@ const PROJECT_BY_SLUG = new Map(projects.map((project) => [project.slug, project
  */
 export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; showIntro: boolean }) {
   const [booted, setBooted] = useState(!showIntro);
+  // The intro's script. Phones send the whole of it; desktop leaves out the
+  // connect links, which sit in the sidebar there. Settled once, as it starts.
+  const [script, setScript] = useState(HERO_CHAT);
   const [count, setCount] = useState(0);
   const [typing, setTyping] = useState(false);
   const [extra, setExtra] = useState<Bubble[]>([]);
@@ -213,21 +223,22 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
   useEffect(() => {
     if (!showIntro) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const chat = isPhone() ? HERO_CHAT : HERO_CHAT_DESKTOP;
 
     function send(index: number) {
       setTyping(true);
-      later(() => land(index), typingMs(HERO_CHAT[index]));
+      later(() => land(index), typingMs(chat[index]));
     }
 
     // A run of links lands at once, squared up like a deck of cards, and
     // fans out from there (paper-home.css), so it is typed only once.
     function land(index: number) {
       let end = index + 1;
-      if (HERO_CHAT[index].href) {
-        while (end < HERO_CHAT.length && HERO_CHAT[end].href) end++;
+      if (chat[index].href) {
+        while (end < chat.length && chat[end].href) end++;
       }
       setCount(end);
-      if (end === HERO_CHAT.length) {
+      if (end === chat.length) {
         setTyping(false);
         window.dispatchEvent(new Event(CHAT_INTRO_DONE_EVENT));
       } else later(() => send(end), PAUSE_MS);
@@ -242,8 +253,9 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     const settle = reduce || shown;
 
     later(() => {
+      setScript(chat);
       setBooted(true);
-      setCount(settle ? HERO_CHAT.length : 0);
+      setCount(settle ? chat.length : 0);
       if (!settle) later(() => send(0), START_DELAY_MS);
       else window.dispatchEvent(new Event(CHAT_INTRO_DONE_EVENT));
     }, 0);
@@ -295,9 +307,9 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     setTyping(false);
     setStatus("");
 
-    if (showIntro && (!booted || count < HERO_CHAT.length)) {
+    if (showIntro && (!booted || count < script.length)) {
       setBooted(true);
-      setCount(HERO_CHAT.length);
+      setCount(script.length);
     }
   }
 
@@ -323,7 +335,7 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     let locale: LocaleReplies | null | undefined;
     let read = false;
     const ready = () => {
-      if (read && locale !== undefined) answer(text, locale);
+      if (read && locale !== undefined) void answer(text, locale);
     };
     later(() => {
       read = true;
@@ -336,7 +348,8 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     });
   }
 
-  function answer(text: string, locale: LocaleReplies | null) {
+  async function answer(text: string, locale: LocaleReplies | null) {
+    const current = turn.current;
     const previous = conversation.current;
     const context = topic && previous.offer === `project-${topic.slug}-open`
       ? { ...previous, offer: null }
@@ -345,42 +358,69 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     const remaining = caseFollowUp.current;
     caseFollowUp.current = [];
 
-    if (activeTopic) {
-      const asked = words(text).join(" ");
-      const namesAnotherProject = projects.some(project =>
-        project.slug !== activeTopic.slug &&
-        [project.slug, project.title, project.shortName].some(name =>
-          name && ` ${asked} `.includes(` ${words(name).join(" ")} `),
-        ),
-      );
-      const navigation = /^(?:(?:show|open|view|see|go to) (?:me )?(?:the |your )?)?(?:portfolio|work|projects|case studies)$/.test(asked);
-      const asksAboutStudy = /\b(?:this project|this work|this case study|project budget|what was the budget)\b/.test(asked);
-      const topical = !reply.intent || CASE_TOPICS.has(reply.intent) || reply.intent.startsWith("project-");
-      let excerpts: string[] = [];
-      if (/^(?:tell me more|go on|continue|what else|more details|more)$/.test(asked) && remaining.length) {
-        excerpts = remaining;
-      } else if (!namesAnotherProject && !navigation && topical) {
-        const article = document.querySelector("#panel .paper-cs");
-        if (article) {
-          excerpts = caseStudyAnswer(article, text, activeTopic.label);
-          // The existing matcher recognizes these topics in the other chat
-          // languages too. The source passage itself is published in English.
-          if (!excerpts.length && reply.intent && CASE_SECTION_BY_INTENT[reply.intent]) {
-            excerpts = caseStudyAnswer(article, CASE_SECTION_BY_INTENT[reply.intent], activeTopic.label);
-          }
+    const asked = words(text).join(" ");
+    const named = projects.filter(project =>
+      [project.slug, project.title, project.shortName].some(name =>
+        name && ` ${asked} `.includes(` ${words(name).join(" ")} `),
+      ),
+    );
+    const followUp = /^(?:tell me more|go on|continue|what else|more details|more)$/.test(asked);
+
+    // The work a question is about: the one it names, or else the case study
+    // open in the panel. Naming two leaves it to the scripted replies.
+    const here = activeTopic ? projects.find(project => project.slug === activeTopic.slug) : undefined;
+    const work = named.length === 1 ? named[0] : named.length === 0 ? here : undefined;
+    const elsewhere = work !== undefined && work !== here;
+    const navigation = /^(?:(?:show|open|view|see|go to) (?:me )?(?:the |your )?)?(?:portfolio|work|projects|case studies)$/.test(asked);
+    const topical = !reply.intent || CASE_TOPICS.has(reply.intent) || reply.intent.startsWith("project-");
+    // On its own page, anything topical is asked of the work. Elsewhere only
+    // a question after a detail is ("What tools did you use on Rented?"); "Tell
+    // me about Rented" keeps its scripted reply and link card.
+    const asksWork = work && !navigation && (elsewhere ? asksCaseDetail(text) : topical);
+
+    let excerpts: CaseStudyAnswer = { bubbles: [], more: [] };
+    if (followUp && remaining.length) {
+      excerpts = { bubbles: remaining.slice(0, 1), more: remaining.slice(1) };
+    } else if (work && asksWork) {
+      // Another page's copy has to be fetched first: show the dots meanwhile.
+      if (elsewhere) setTyping(true);
+      const article = await projectArticle(work);
+      if (current !== turn.current) return;
+      if (article) {
+        const name = work.shortName ?? work.title;
+        excerpts = caseStudyAnswer(article, text, name, elsewhere ? name : undefined);
+        // The existing matcher recognizes these topics in the other chat
+        // languages too. The source passage itself is published in English.
+        if (!excerpts.bubbles.length && reply.intent && CASE_SECTION_BY_INTENT[reply.intent]) {
+          excerpts = caseStudyAnswer(article, CASE_SECTION_BY_INTENT[reply.intent], name, elsewhere ? name : undefined);
         }
       }
+    }
 
-      if (excerpts.length) {
-        const [first, ...rest] = excerpts;
-        caseFollowUp.current = rest;
-        reply = {
-          intent: `case-${activeTopic.slug}`,
-          bubbles: [first],
-          lang: "en",
-          context: { ...context, lang: reply.context.lang, offer: null, misses: 0 },
-        };
-      } else if (reply.lang !== "en" && !reply.intent) {
+    if (work && excerpts.bubbles.length) {
+      caseFollowUp.current = excerpts.more;
+      // Away from the work's page, end on its link card, as the scripted
+      // project replies do.
+      const href = work.caseHref ?? work.siteHref;
+      const card: ReplyBubble[] = elsewhere && href ? [{ text: work.title, href, project: work.slug }] : [];
+      reply = {
+        intent: `case-${work.slug}`,
+        bubbles: [...excerpts.bubbles, ...card],
+        lang: "en",
+        context: { ...context, lang: reply.context.lang, offer: null, misses: 0 },
+      };
+    } else if (reply.intent && ABOUT_INTENTS.has(reply.intent) && reply.lang === "en" && !named.length) {
+      // Questions about Usmaan himself are answered from the About page.
+      setTyping(true);
+      const about = await readPage("/about/", ".paper-about__content");
+      if (current !== turn.current) return;
+      const bubbles = about ? aboutAnswer(about, text, reply.intent) : [];
+      if (bubbles.length) {
+        reply = { ...reply, bubbles, action: undefined, context: { ...reply.context, offer: null } };
+      }
+    } else if (activeTopic && !elsewhere) {
+      const asksAboutStudy = /\b(?:this project|this work|this case study|project budget|what was the budget)\b/.test(asked);
+      if (reply.lang !== "en" && !reply.intent) {
         reply = respond(`${text} ${activeTopic.label}`, context, locale);
       } else if (!reply.intent || (asksAboutStudy && (reply.intent === "rates" || reply.intent === "work"))) {
         reply.bubbles = [`I don't have that detail in the ${activeTopic.label} case study. You can ask about my role, the tools, or the outcome.`];
@@ -476,7 +516,7 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     setOpenFor(null);
   }
 
-  const scripted = showIntro ? HERO_CHAT.slice(0, booted ? count : undefined) : [];
+  const scripted = showIntro ? script.slice(0, booted ? count : undefined) : [];
   const items: ThreadItem[] = [
     ...threadItems(scripted),
     ...extra.map((bubble) => ({ kind: "bubble" as const, bubble })),
@@ -1347,10 +1387,10 @@ function AddReactionGlyph() {
  * LinkedIn and Instagram keep their brand colours, as the frame draws them;
  * the rest take the ink so they survive the dark theme.
  */
-function ChatIconGlyph({ icon }: { icon: ChatIcon }) {
+export function ChatIconGlyph({ icon, size: px = 14 }: { icon: ChatIcon; size?: number }) {
   const size = {
-    width: 14,
-    height: 14,
+    width: px,
+    height: px,
     className: "shrink-0",
     "aria-hidden": true,
   } as const;

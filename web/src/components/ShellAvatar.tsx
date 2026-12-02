@@ -108,11 +108,18 @@ function burstConfetti(layer: HTMLElement) {
 }
 
 /**
- * The sidebar's portrait and name, which used to head the chat card. On
- * December 6th the portrait wears its party hat, and hovering (or tapping) it
- * pops confetti.
+ * The portrait and name, which head the phone layout's top bar; the desktop
+ * sidebar's rail shows the portrait alone (`showName={false}`). On December
+ * 6th the portrait wears its party hat, and hovering (or tapping) it pops
+ * confetti.
  */
-export default function ShellAvatar({ compact = false }: { compact?: boolean }) {
+export default function ShellAvatar({
+  compact = false,
+  showName = true,
+}: {
+  compact?: boolean;
+  showName?: boolean;
+}) {
   const hasHat = useBirthdayHat();
   const confettiRef = useRef<HTMLSpanElement>(null);
 
@@ -121,7 +128,9 @@ export default function ShellAvatar({ compact = false }: { compact?: boolean }) 
   }
 
   return (
-    <div className={`flex items-center gap-2.5${compact ? "" : " h-[50px] w-full"}`}>
+    <div
+      className={`flex items-center gap-2.5${compact ? "" : " h-[50px] w-full"}${showName ? "" : " justify-center"}`}
+    >
       <span
         className="relative shrink-0"
         onPointerEnter={(event) => {
@@ -146,7 +155,9 @@ export default function ShellAvatar({ compact = false }: { compact?: boolean }) 
           </>
         )}
       </span>
-      <p className="text-shell-ink text-base leading-normal font-normal">Usmaan Razzaq</p>
+      {showName && (
+        <p className="text-shell-ink text-base leading-normal font-normal">Usmaan Razzaq</p>
+      )}
     </div>
   );
 }

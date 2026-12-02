@@ -2,15 +2,23 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import ContactView from "@/components/ContactView";
-import HomeChat, { ReturnKeyIcon, TypedPlaceholder, type ChatTopic } from "@/components/HomeChat";
+import HomeChat, {
+  ChatIconGlyph,
+  ReturnKeyIcon,
+  TypedPlaceholder,
+  type ChatTopic,
+} from "@/components/HomeChat";
 import ShellAvatar from "@/components/ShellAvatar";
 import AppearanceToggles from "@/components/ThemeToggle";
 import { trackDrawer } from "@/lib/mobileDrawer";
+import { trackSheetDrag } from "@/lib/sheetDrag";
+import { CONNECT_LINKS } from "@/data/heroChat";
 import { projects } from "@/data/projects";
 import { CHAT_INTRO_DONE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
+import { PHONE_QUERY, isPhone } from "@/lib/shellLayout";
 
 /** Which sidebar link reads as the current page; case studies have none. */
 type NavTab = "home" | "about" | "explorations" | "contact";
@@ -124,17 +132,34 @@ function dockPlaceholder(path: string, topic: ChatTopic | undefined) {
   return "Ask me about my work";
 }
 
-/** The width below which the shell is the phone layout (app-shell.css). */
-const PHONE_QUERY = "(max-width: 1023px)";
 const INTRO_READING_TIME_MS = 3500;
-
-function isPhone() {
-  return window.matchMedia(PHONE_QUERY).matches;
-}
 
 type Sheet = "chat" | "contact" | null;
 
-const LINK = "app-shell__link";
+/**
+ * The desktop rail's connect links, from the "Nav bar - Compact" frame: one
+ * square tile per link, the label shown as a tip beside it on hover.
+ */
+function ConnectRail() {
+  return (
+    <ul className="app-shell__connect" aria-label="Connect with Usmaan">
+      {CONNECT_LINKS.map((link) => (
+        <li key={link.id}>
+          <a
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={link.text}
+            data-tip={link.text}
+            className="app-shell__connect-link"
+          >
+            <ChatIconGlyph icon={link.icon} size={16} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function CloseIcon() {
   return (
@@ -177,16 +202,18 @@ function MenuIcon() {
 /**
  * The frame every page but References shares.
  *
- * Desktop, from the "Main - Homepage" and "Contact" frames: one card holding
- * the sidebar (portrait and name, the site links right under it, the
- * appearance toggles at its foot), the chat, and the panel on the right, which
- * is the only part that changes from route to route — the work list, a case
- * study, About, Explorations, or the contact form.
+ * Desktop, from the "Nav bar - Compact" frame: one card holding a narrow rail
+ * (the portrait, the connect links, the appearance toggles at its foot), the
+ * site links as a row of tabs across the top, and under them the chat and the
+ * panel on the right, which is the only part that changes from route to
+ * route — the work list, a case study, About, Explorations, or the contact
+ * form.
  *
  * Phones and tablets, from the "Mobile" frames: the panel is the page, under a
  * top bar with the portrait, name and a menu button, and over a composer
- * docked to the foot of the screen. The sidebar becomes a menu that slides in
- * from the right; sending from the docked composer slides the chat up as a
+ * docked to the foot of the screen. The rail becomes a menu that slides in
+ * from the right, carrying the site links instead of the connect links (those
+ * are in the chat's intro there); sending from the docked composer slides the chat up as a
  * sheet; Contact slides the contact form up as a sheet of its own.
  *
  * It is rendered by the (shell) route group's layout, so it stays mounted
@@ -208,6 +235,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<Sheet>(null);
 
   const shellRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLElement>(null);
+  const chatRef = useRef<HTMLElement>(null);
+  const contactRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLElement>(null);
   const topbarRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -239,6 +270,41 @@ export default function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (menuOpen) closeMenuRef.current?.focus({ preventScroll: true });
   }, [menuOpen]);
+
+  // The desktop tabs' indicator slides to the current page's tab. It lands
+  // without a slide on first paint, and fades out on pages with no tab (case
+  // studies), coming back in place rather than sliding from where it was.
+  const indicatorShown = useRef(false);
+  useLayoutEffect(() => {
+    const tabs = tabsRef.current;
+    if (!tabs) return;
+
+    function place() {
+      if (!tabs) return;
+      const active = tabs.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active || active.offsetWidth === 0) {
+        tabs.style.setProperty("--tab-opacity", "0");
+        indicatorShown.current = false;
+        return;
+      }
+      const snap = !indicatorShown.current;
+      if (snap) tabs.setAttribute("data-snap", "");
+      tabs.style.setProperty("--tab-x", `${active.offsetLeft}px`);
+      tabs.style.setProperty("--tab-width", `${active.offsetWidth}px`);
+      tabs.style.setProperty("--tab-opacity", "1");
+      indicatorShown.current = true;
+      if (snap) {
+        // Commit the jump before transitions come back on.
+        void tabs.offsetWidth;
+        tabs.removeAttribute("data-snap");
+      }
+    }
+
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(tabs);
+    return () => observer.disconnect();
+  }, [current]);
 
   function dismissMenu() {
     flushSync(() => setMenuOpen(false));
@@ -278,6 +344,18 @@ export default function AppShell({ children }: { children: ReactNode }) {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [covered, menuOpen]);
+
+  // An open sheet can be pulled down by its header to close it.
+  useEffect(() => {
+    if (!sheet || !isPhone()) return;
+    const element = sheet === "chat" ? chatRef.current : contactRef.current;
+    const handle = element?.querySelector<HTMLElement>(".app-shell__sheet-head");
+    if (!element || !handle) return;
+    return trackSheetDrag(element, handle, scrimRef.current, () => {
+      introSheet.current = false;
+      flushSync(() => setSheet(null));
+    });
+  }, [sheet]);
 
   // Contact from the chat: the panel on desktop, the sheet on phones.
   useEffect(() => {
@@ -338,6 +416,54 @@ export default function AppShell({ children }: { children: ReactNode }) {
       ?.focus({ preventScroll: true });
   }
 
+  /** The site links, as the desktop tabs or the phone menu's list. */
+  function siteLinks(className: string) {
+    return LINKS.map((link) => {
+      const content = (
+        <>
+          {link.icon}
+          <span className="app-shell__link-label">{link.label}</span>
+        </>
+      );
+
+      if (link.id === "references") {
+        return (
+          <a
+            key={link.id}
+            href={link.href}
+            className={className}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setMenuOpen(false)}
+          >
+            {content}
+          </a>
+        );
+      }
+
+      return (
+        <Link
+          key={link.id}
+          href={link.href}
+          className={className}
+          aria-current={link.id === current ? "page" : undefined}
+          onClick={(event) => {
+            // Phones keep the page and slide the form up over it.
+            if (link.id === "contact" && isPhone()) {
+              event.preventDefault();
+              setMenuOpen(false);
+              setSheet("contact");
+              return;
+            }
+            setMenuOpen(false);
+          }}
+        >
+          {content}
+        </Link>
+      );
+    });
+  }
+
   return (
     <div
       ref={shellRef}
@@ -364,7 +490,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <div className="app-shell__card">
         <aside ref={sideRef} id="site-menu" className="app-shell__side">
           <div className="app-shell__side-head flex h-[100px] w-full shrink-0 flex-col justify-center p-[15px]">
-            <ShellAvatar />
+            <ShellAvatar showName={false} />
           </div>
           <button
             ref={closeMenuRef}
@@ -377,96 +503,65 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </button>
 
           <nav className="app-shell__nav" aria-label="Portfolio sections">
-            {LINKS.map((link) => {
-              const content = (
-                <>
-                  {link.icon}
-                  {link.label}
-                </>
-              );
-
-              if (link.id === "references") {
-                return (
-                  <a
-                    key={link.id}
-                    href={link.href}
-                    className={LINK}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    {content}
-                  </a>
-                );
-              }
-
-              return (
-                <Link
-                  key={link.id}
-                  href={link.href}
-                  className={LINK}
-                  aria-current={link.id === current ? "page" : undefined}
-                  onClick={(event) => {
-                    // Phones keep the page and slide the form up over it.
-                    if (link.id === "contact" && isPhone()) {
-                      event.preventDefault();
-                      setMenuOpen(false);
-                      setSheet("contact");
-                      return;
-                    }
-                    setMenuOpen(false);
-                  }}
-                >
-                  {content}
-                </Link>
-              );
-            })}
+            {siteLinks("app-shell__link")}
           </nav>
+
+          <ConnectRail />
 
           <AppearanceToggles />
         </aside>
 
-        <section
-          className="app-shell__chat"
-          aria-label="Chat with Usmaan"
-          onPointerDown={() => {
-            introSheet.current = false;
-          }}
-          onFocus={() => {
-            introSheet.current = false;
-          }}
-        >
-          <div className="app-shell__sheet-head">
-            <div className="flex items-center gap-2.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/hero/usmaan-avatar.jpg"
-                width={32}
-                height={32}
-                alt=""
-                className="home-chat__avatar bg-media border-avatar-edge block size-8 rounded-full border-[0.5px] object-cover"
-              />
-              <p className="text-shell-ink text-base">Chat with Usmaan</p>
-            </div>
-            <button
-              type="button"
-              className="app-shell__sheet-close"
-              aria-label="Close chat"
-              onClick={() => setSheet(null)}
-            >
-              <CloseIcon />
-            </button>
-          </div>
-          <HomeChat
-            key={topic?.slug ?? (current === "home" ? "home" : "general")}
-            topic={topic}
-            showIntro={current === "home"}
-          />
-        </section>
+        <div className="app-shell__main">
+          <nav ref={tabsRef} className="app-shell__tabs" aria-label="Portfolio sections">
+            <span className="app-shell__tab-indicator" aria-hidden="true" />
+            {siteLinks("app-shell__tab")}
+          </nav>
 
-        <main inert={menuOpen} id="panel" ref={panelRef} className="app-shell__panel">
-          {children}
-        </main>
+          <div className="app-shell__body">
+            <section
+              ref={chatRef}
+              className="app-shell__chat"
+              aria-label="Chat with Usmaan"
+              onPointerDown={() => {
+                introSheet.current = false;
+              }}
+              onFocus={() => {
+                introSheet.current = false;
+              }}
+            >
+              <div className="app-shell__sheet-head">
+                <div className="flex items-center gap-2.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/hero/usmaan-avatar.jpg"
+                    width={32}
+                    height={32}
+                    alt=""
+                    className="home-chat__avatar bg-media border-avatar-edge block size-8 rounded-full border-[0.5px] object-cover"
+                  />
+                  <p className="text-shell-ink text-base">Chat with Usmaan</p>
+                </div>
+                <button
+                  type="button"
+                  className="app-shell__sheet-close"
+                  aria-label="Close chat"
+                  onClick={() => setSheet(null)}
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+              <HomeChat
+                key={topic?.slug ?? (current === "home" ? "home" : "general")}
+                topic={topic}
+                showIntro={current === "home"}
+              />
+            </section>
+
+            <main inert={menuOpen} id="panel" ref={panelRef} className="app-shell__panel">
+              {children}
+            </main>
+          </div>
+        </div>
       </div>
 
       <div className="app-shell__dock" inert={menuOpen}>
@@ -510,6 +605,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <div className="app-shell__drawer-shade" aria-hidden="true" onClick={dismissMenu} />
 
       <div
+        ref={scrimRef}
         className="app-shell__scrim"
         aria-hidden="true"
         onClick={() => {
@@ -518,7 +614,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         }}
       />
 
-      <div className="app-shell__contact-sheet" role="dialog" aria-label="Contact">
+      <div ref={contactRef} className="app-shell__contact-sheet" role="dialog" aria-label="Contact">
         <div className="app-shell__sheet-head is-end">
           <button
             type="button"

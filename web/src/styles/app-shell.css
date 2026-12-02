@@ -1,12 +1,13 @@
 /*
  * —— App shell ——
  *
- * The "Main - Homepage" frames: one card, 1728 x 980 on a 1920 x 1080 screen,
- * holding the sidebar (226px), the chat, and the work panel, the last two
- * splitting what is left. The card keeps the frame's 96px / 50px margins on a
- * big screen and closes them to 20px on a laptop, filling the viewport's
- * height either way, so the page itself never scrolls: the chat thread and
- * the work panel scroll inside it.
+ * The "Nav bar - Compact" frame: one card, 1728 x 980 on a 1920 x 1080
+ * screen, holding a 65px rail on the left (portrait, connect links,
+ * appearance toggles) and, beside it, the site links as a row of tabs over the
+ * chat and the work panel, the last two splitting the width. The card keeps
+ * the frame's 96px / 50px margins on a big screen and closes them to 20px on
+ * a laptop, filling the viewport's height either way, so the page itself
+ * never scrolls: the chat thread and the work panel scroll inside it.
  *
  * Below 1024px it is the phone layout from the "Mobile" frames instead
  * (bottom of this file).
@@ -26,7 +27,7 @@
 
 .app-shell__card {
   display: grid;
-  grid-template-columns: 226px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 65px minmax(0, 1fr);
   width: min(1728px, 100%);
   height: 100%;
   overflow: hidden;
@@ -35,37 +36,153 @@
   box-shadow: var(--home-shell-shadow);
 }
 
-/* —— Sidebar —— */
+/* —— Rail —— */
 .app-shell__side {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
   min-height: 0;
-  overflow: hidden;
   color: var(--home-shell-ink);
 }
 
-/* The links sit right under the name, from the "Contact" frames. */
-.app-shell__nav {
+/* The connect links fill the rail's middle, centred between portrait and toggles. */
+.app-shell__connect {
   display: flex;
   flex: 1;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+  margin: 0;
+  padding: 15px 0;
+  list-style: none;
+}
+
+.app-shell__connect-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 35px;
+  border: 0.5px solid var(--home-bubble-edge);
+  border-radius: 5px;
+  background: var(--home-bubble);
+  color: var(--home-ink);
+  transition:
+    filter 220ms var(--ease-out-expo),
+    transform 220ms var(--ease-out-expo);
+}
+
+.app-shell__connect-link:active {
+  transform: scale(0.94);
+}
+
+.app-shell__toggles {
+  flex-direction: column;
+  padding: 15px;
+}
+
+.app-shell__toggles .app-shell__toggle {
+  width: 35px;
+  height: 35px;
+}
+
+/*
+ * The rail is icons only, so each one names itself in a tip beside it after a
+ * short hover (or at once on keyboard focus).
+ */
+.app-shell__side [data-tip] {
+  position: relative;
+}
+
+.app-shell__side [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  z-index: 1;
+  padding: 5px 9px;
+  border: 0.5px solid var(--home-bubble-edge);
+  border-radius: 7px;
+  background: var(--home-interface-bg);
+  box-shadow: 0 4px 14px var(--home-shadow-faint);
+  color: var(--home-ink);
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-4px, -50%);
+  transition:
+    opacity 140ms ease,
+    transform 220ms var(--ease-out-expo);
+}
+
+@media (hover: hover) {
+  .app-shell__side [data-tip]:hover::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+    transition-delay: 220ms;
+  }
+
+  .app-shell__connect:hover .app-shell__connect-link:hover,
+  .app-shell__toggles:hover .app-shell__toggle:hover {
+    filter: brightness(0.95);
+  }
+}
+
+.app-shell__side [data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* —— Tabs —— */
+.app-shell__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.app-shell__tabs {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
   gap: 15px;
-  width: 219px;
-  padding: 0 10px;
+  padding: 5px 10px;
 }
 
-/* Phone-only parts of the shell. */
-.app-shell__drawer-close,
-.app-shell__drawer-shade,
-.app-shell__topbar,
-.app-shell__dock,
-.app-shell__scrim,
-.app-shell__contact-sheet,
-.app-shell__sheet-head {
-  display: none;
+/*
+ * The current page's tab sits on a tile of the panel's own colour. One tile
+ * serves every tab and slides between them, stretching to each one's width,
+ * so moving from page to page reads as one motion along the row.
+ */
+.app-shell__tab-indicator {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: var(--tab-width, 0);
+  height: 35px;
+  border-radius: 4px;
+  background: var(--home-interface-bg);
+  box-shadow: 0 0.5px 1.5px var(--home-shadow-faint);
+  opacity: var(--tab-opacity, 0);
+  transform: translateX(var(--tab-x, 0));
+  transition:
+    transform 460ms var(--ease-out-expo),
+    width 460ms var(--ease-out-expo),
+    opacity 200ms ease;
+  pointer-events: none;
 }
 
+.app-shell__tabs[data-snap] .app-shell__tab-indicator {
+  transition: opacity 200ms ease;
+}
+
+.app-shell__tab,
 .app-shell__link {
   display: flex;
   align-items: center;
@@ -81,16 +198,37 @@
   transition: background-color 200ms ease;
 }
 
+.app-shell__tab {
+  position: relative;
+  flex: 0 1 200px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.app-shell__link-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell__tab svg,
 .app-shell__link svg,
 .app-shell__toggle {
   color: var(--home-shell-icon);
 }
 
-/* The "Side Nav" frame: 16px labels beside 16px icons. */
+/* The tabs: 14px labels beside 14px icons, each in a 16px slot. The phone
+   menu's list: 16px labels beside 16px icons (18px on phones, below). */
+.app-shell__tab svg,
 .app-shell__link svg {
   flex-shrink: 0;
   width: 16px;
   height: 16px;
+}
+
+.app-shell__tab svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
 }
 
 .app-shell__toggle {
@@ -106,20 +244,42 @@
   transform: scale(0.94);
 }
 
+.app-shell__tab:focus-visible,
 .app-shell__link:focus-visible,
+.app-shell__connect-link:focus-visible,
 .app-shell__toggle:focus-visible {
   outline: 2px solid var(--home-accent);
   outline-offset: 2px;
 }
 
 @media (hover: hover) {
+  .app-shell__tab:not([aria-current="page"]):hover,
   .app-shell__link:hover,
   .app-shell__toggle:hover {
     background-color: var(--home-pill);
   }
 }
 
+/* Phone-only parts of the shell. */
+.app-shell__nav,
+.app-shell__drawer-close,
+.app-shell__drawer-shade,
+.app-shell__topbar,
+.app-shell__dock,
+.app-shell__scrim,
+.app-shell__contact-sheet,
+.app-shell__sheet-head {
+  display: none;
+}
+
 /* —— Chat and work panel —— */
+.app-shell__body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
 .app-shell__chat {
   display: flex;
   flex-direction: column;
@@ -153,7 +313,7 @@ html[data-terminal] .app-shell {
   --terminal-nav-font-size: var(--text-base);
 }
 
-html[data-terminal] .app-shell__side {
+html[data-terminal] .app-shell__nav {
   --terminal-font-size: var(--terminal-nav-font-size);
 }
 
@@ -206,6 +366,18 @@ html[data-terminal] .home-chat {
     border-radius: 0;
     background: none;
     box-shadow: none;
+  }
+
+  /* The desktop's column wrappers step aside: the panel is the page, and the
+     chat a sheet over it. The tabs and the rail's links are desktop-only. */
+  .app-shell__main,
+  .app-shell__body {
+    display: contents;
+  }
+
+  .app-shell__tabs,
+  .app-shell__connect {
+    display: none;
   }
 
   /* —— Top bar —— */
@@ -273,6 +445,8 @@ html[data-terminal] .home-chat {
     position: fixed;
     inset: 0 0 0 auto;
     z-index: 42;
+    align-items: stretch;
+    justify-content: space-between;
     width: var(--drawer-width);
     padding-inline: 16px;
     overflow-y: auto;
@@ -344,9 +518,27 @@ html[data-terminal] .home-chat {
   }
 
   .app-shell__nav {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
     justify-content: flex-start;
+    gap: 15px;
     width: 100%;
     padding: 20px 0;
+  }
+
+  .app-shell__toggles {
+    flex-direction: row;
+    padding: 15px 0;
+  }
+
+  .app-shell__toggles .app-shell__toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .app-shell__side [data-tip]::after {
+    content: none;
   }
 
   .app-shell__link {
@@ -505,9 +697,11 @@ html[data-terminal] .home-chat {
     transition-delay: 0s, 240ms;
   }
 
+  /* The header is the sheet's handle: pulling it down closes the sheet. */
   .app-shell__sheet-head {
     display: flex;
     flex-shrink: 0;
+    touch-action: none;
     align-items: flex-start;
     justify-content: space-between;
     padding: 8px 0;

@@ -44,7 +44,8 @@ const BUTTON =
   "app-shell__toggle flex size-10 shrink-0 items-center justify-center rounded-lg";
 
 /**
- * The sidebar's two appearance buttons. The first is night/day: a moon in the
+ * The sidebar's two appearance buttons, stacked at the foot of the desktop
+ * rail and side by side at the foot of the phone menu. The first is night/day: a moon in the
  * light theme, a sun in dark and terminal, and it always lands on the other of
  * light and dark. The second turns the terminal look on, and off again back to
  * the theme it was switched on from.
@@ -55,11 +56,12 @@ export default function AppearanceToggles() {
   const isTerminal = theme === "terminal";
 
   return (
-    <div className="flex w-full items-center justify-evenly gap-3 py-[15px]">
+    <div className="app-shell__toggles flex w-full items-center justify-evenly gap-3 py-[15px]">
       <button
         type="button"
         className={BUTTON}
         aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
+        data-tip={isLight ? "Dark mode" : "Light mode"}
         onClick={() => applyTheme(isLight ? "dark" : "light")}
       >
         {isLight ? (
@@ -104,6 +106,7 @@ export default function AppearanceToggles() {
         type="button"
         className={BUTTON}
         aria-label={isTerminal ? "Turn off terminal mode" : "Switch to terminal mode"}
+        data-tip={isTerminal ? "Leave terminal" : "Terminal"}
         aria-pressed={isTerminal}
         onClick={() => (isTerminal ? applyTheme(leaveTerminal()) : enterTerminal(theme))}
       >
