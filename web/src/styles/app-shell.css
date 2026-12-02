@@ -621,14 +621,23 @@ html[data-terminal] .home-chat {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    height: 118px;
-    padding: 0 10px calc(34px + env(safe-area-inset-bottom) / 2);
-    background-image: linear-gradient(
-      rgb(from var(--home-interface-bg) r g b / 0%) 0%,
-      rgb(from var(--home-interface-bg) r g b / 92%) 38%,
-      var(--home-interface-bg) 100%
-    );
+    padding: 10px 10px calc(34px + env(safe-area-inset-bottom) / 2);
+    border-top: 0.5px solid var(--home-nav-hairline);
     pointer-events: none;
+  }
+
+  /* Frosted glass behind the composer, light or dark with the theme, so the
+     page never shows through around it. It runs on past the dock's foot to
+     fill the strip behind a floating browser toolbar (iOS Safari), which
+     would otherwise show the page scrolling under it. */
+  .app-shell__dock::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -120px;
+    z-index: -1;
+    background: rgb(from var(--home-interface-bg) r g b / 72%);
+    -webkit-backdrop-filter: var(--home-frost);
+    backdrop-filter: var(--home-frost);
   }
 
   .app-shell__dock-field,
@@ -800,10 +809,8 @@ html[data-terminal] .home-chat {
   }
 
   html[data-terminal] .app-shell__dock {
-    padding-inline: 0;
-    background: var(--terminal-background);
-    height: auto;
-    padding-bottom: calc(34px + env(safe-area-inset-bottom) / 2);
+    padding: 0 0 calc(34px + env(safe-area-inset-bottom) / 2);
+    border-top: 0;
   }
 
   html[data-terminal] .app-shell__dock-field,

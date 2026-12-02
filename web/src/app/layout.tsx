@@ -33,6 +33,10 @@ export const viewport: Viewport = {
   // The blocking theme script rewrites this before first paint when the
   // visitor's stored preference is dark.
   themeColor: "#ffffff",
+  // iOS Safari zooms into any field set under 16px when it takes focus, and
+  // the chat's are 15px (12px in Terminal). Capping the scale stops that;
+  // iOS still lets visitors pinch to zoom.
+  maximumScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

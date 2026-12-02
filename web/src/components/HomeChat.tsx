@@ -41,7 +41,12 @@ import {
 } from "@/lib/chatMatcher";
 import { projects, type Project } from "@/data/projects";
 import { REACTIONS, type Reaction, type Reactions } from "@/lib/chatReactions";
-import { CHAT_INTRO_DONE_EVENT, CHAT_REVEAL_PAGE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
+import {
+  CHAT_INTRO_DONE_EVENT,
+  CHAT_REVEAL_PAGE_EVENT,
+  CHAT_SHEET_OPEN_EVENT,
+  CONTACT_OPEN_EVENT,
+} from "@/lib/shellEvents";
 import { isPhone } from "@/lib/shellLayout";
 
 /**
@@ -252,14 +257,27 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
     const shown = !list || getComputedStyle(list).visibility === "visible";
     const settle = reduce || shown;
 
+    // On a phone the thread sits in a sheet that comes up a few seconds in
+    // (AppShell), so the typing waits until it is there to be watched.
+    function start() {
+      later(() => send(0), START_DELAY_MS);
+    }
+    function onSheetOpen() {
+      window.removeEventListener(CHAT_SHEET_OPEN_EVENT, onSheetOpen);
+      start();
+    }
+
     later(() => {
       setScript(chat);
       setBooted(true);
       setCount(settle ? chat.length : 0);
-      if (!settle) later(() => send(0), START_DELAY_MS);
-      else window.dispatchEvent(new Event(CHAT_INTRO_DONE_EVENT));
+      if (settle) window.dispatchEvent(new Event(CHAT_INTRO_DONE_EVENT));
+      else if (isPhone() && !document.querySelector(".app-shell.is-chat-open")) {
+        window.addEventListener(CHAT_SHEET_OPEN_EVENT, onSheetOpen);
+      } else start();
     }, 0);
 
+    return () => window.removeEventListener(CHAT_SHEET_OPEN_EVENT, onSheetOpen);
   }, [showIntro]);
 
   // Each arrival grows the thread, which moves everything already in it. Play
@@ -647,7 +665,7 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
             )}
             {!draft && (
               <span className="home-chat__placeholder-narrow contents">
-                <StaticPlaceholder text={activeTopic && extra.length === 0 ? activeTopic.placeholder : "Ask a follow up"} />
+                <StaticPlaceholder text={activeTopic && extra.length === 0 ? activeTopic.placeholder : "You can ask about my work"} />
               </span>
             )}
           </span>
