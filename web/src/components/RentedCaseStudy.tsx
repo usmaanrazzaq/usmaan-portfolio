@@ -11,6 +11,7 @@ import {
 import { initChartLightbox } from "@/lib/rented/lightbox";
 import PaperCsChrome from "@/components/PaperCsChrome";
 import RentedDemos from "@/components/RentedDemos";
+import { scrollTriggersFollowPanel } from "@/lib/panelScroll";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -20,14 +21,6 @@ declare global {
   }
 }
 
-const DIRECTORY = [
-  { id: "overview-heading", label: "Overview" },
-  { id: "outcome-heading", label: "Outcome" },
-  { id: "problem-heading", label: "Problem" },
-  { id: "research-heading", label: "Research" },
-  { id: "decisions-heading", label: "Design Decisions" },
-];
-
 export default function RentedCaseStudy() {
   const rootRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -35,6 +28,7 @@ export default function RentedCaseStudy() {
   useGSAP(
     () => {
       if (!rootRef.current) return;
+      scrollTriggersFollowPanel(rootRef.current);
       initChartScrollTriggers(rootRef.current);
       initMetricUnderlineScrollTriggers(rootRef.current);
     },
@@ -55,7 +49,7 @@ export default function RentedCaseStudy() {
 
   return (
     <>
-      <PaperCsChrome ref={rootRef} directory={DIRECTORY}>
+      <PaperCsChrome ref={rootRef}>
         <header className="paper-cs__header">
           <h1 id="cs-title">Rented</h1>
 

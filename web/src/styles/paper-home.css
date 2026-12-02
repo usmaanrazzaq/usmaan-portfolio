@@ -60,59 +60,17 @@
 }
 
 /*
- * —— Chat hero ——
+ * —— Chat ——
  *
- * The "Hero v3" Paper frame: a 500px message thread, header, bubbles,
- * composer, and scroll cue 40px apart, the whole group centred in the first
- * viewport. The 68px
- * is the shell's top padding plus the 40px nav; taking it off both ends keeps
- * the group on the viewport's own centre rather than the space under the nav.
+ * The app shell's middle column, from the "Main - Homepage" frames: the date
+ * bar on top, the thread filling the column and settled at its foot, and the
+ * composer centred under it, 25px clear of both.
  */
 .home-chat {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  width: min(580px, 100%);
-  min-height: calc(100svh - 136px);
-  margin-inline: auto;
-}
-
-/*
- * The header, thread, and composer sit on a card of frosted glass, from the
- * "Homepage Chat Desktop" frames; the scroll cue stays outside it, on the page.
- * The glass is whiter than the nav's, with the nav's frost, a hairline of the
- * nav's glass for an edge, and a white sheen along the top. A fine grain over
- * the glass keeps the feel of paper: a tile of SVG fractal noise, faint dark
- * specks on the light theme and pale ones on the dark, sitting under the
- * bubbles rather than over them.
- *
- * On a desktop the card stands at least 708px tall, as the frames do, with
- * the thread taking up the room under the messages.
- */
-.home-chat__card {
-  --home-chat-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.14 0 0 0 -0.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  --home-chat-head: 125px;
-  display: flex;
-  flex-direction: column;
-  padding: 0 10px 15px;
-  border: 0.5px solid var(--home-glass);
-  border-radius: 12px;
-  background: var(--home-chat-grain), var(--home-chat-glass);
-  -webkit-backdrop-filter: var(--home-frost);
-  backdrop-filter: var(--home-frost);
-  box-shadow:
-    inset 0 1px 0 var(--home-chat-sheen),
-    var(--home-chat-card-shadow);
-}
-
-html[data-theme="dark"] .home-chat__card {
-  --home-chat-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.18 0 0 0 -0.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-
-@media (min-width: 769px) {
-  .home-chat__card {
-    min-height: 708px;
-  }
+  height: 100%;
+  min-height: 0;
 }
 
 /*
@@ -149,8 +107,8 @@ html.is-theme-switching .home-chat__avatar {
 
 .home-chat__hat {
   position: absolute;
-  top: -15px;
-  left: 20px;
+  top: -12px;
+  left: 16px;
   transform: rotate(18deg);
   transform-origin: 50% 100%;
   pointer-events: none;
@@ -164,8 +122,8 @@ html.is-theme-switching .home-chat__avatar {
  */
 .home-chat__confetti {
   position: absolute;
-  top: -13px;
-  left: 36px;
+  top: -10px;
+  left: 29px;
   z-index: 1;
   width: 0;
   height: 0;
@@ -183,96 +141,36 @@ html.is-theme-switching .home-chat__avatar {
 
 .home-chat__thread {
   position: relative;
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-/*
- * The header is a pane of frosted glass over the top of the thread. The
- * scroller reaches up behind it (--home-chat-head is the header's height, kept
- * by HomeChat), so once the visitor's messages push the thread past its top,
- * the older bubbles slide on under the name and portrait, softened but still
- * there, the way they pass under the bar in Messages. Until the thread has
- * scrolled the glass is clear and the header is simply the card; then the pane
- * fades in: the card's glass, with its grain, over a blur.
- * It has no edge of its own: it hangs 28px past the header and a mask thins the
- * tint, grain, and blur out together over its last 40px, so the glass melts
- * into the thread rather than stopping at a line.
- *
- * Before the visitor writes, nothing scrolls, so the header stays under the
- * thread's layer, where a tapback picker on the top bubble can rise over it.
- */
-.home-chat__head {
-  position: relative;
-}
-
-.home-chat__card.is-scrollable .home-chat__head {
-  z-index: 3;
-}
-
-.home-chat__head::before {
-  content: "";
-  position: absolute;
-  inset: 0 -10px -28px;
-  z-index: -1;
-  border-radius: 11.5px 11.5px 0 0;
-  background:
-    var(--home-chat-grain),
-    var(--home-chat-glass);
-  -webkit-backdrop-filter: blur(10px) saturate(150%);
-  backdrop-filter: blur(10px) saturate(150%);
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
-  mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 320ms ease;
-}
-
-.home-chat__card.is-scrolled .home-chat__head::before {
-  opacity: 1;
-}
-
+/* Settled at the foot of the thread, the way a message thread reads. */
 .home-chat__list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 0 0 auto;
+  margin: auto 0 0;
   padding: 0;
   list-style: none;
 }
 
-/* In flow and invisible: the finished script, holding the thread's height. */
-.home-chat__ghost {
-  visibility: hidden;
-  padding-block: 40px;
-  pointer-events: none;
-}
-
 /*
- * The live thread sits over the ghost. It only becomes a scroller once a
- * visitor has written into it: until then the script is known to fit, and
- * leaving overflow alone lets the top bubble's picker rise past the edge. It
- * reaches up behind the header and out to the card's inner edges, rounded to
- * its corners, so a scrolled thread runs on under the header's glass; the
- * inline bleed is room for the tapback badges once it does clip. Until then
- * its empty reach lets pointer events through to the header.
+ * The thread fills the space between the date bar and the composer. It only
+ * becomes a scroller once a visitor has written into it: until then the
+ * script is known to fit, and leaving overflow alone lets the top bubble's
+ * picker rise past the edge. Until then its empty reach lets pointer events
+ * through.
  *
  * It is its own stacking context, so the z-indexes inside it (the fanned
- * tiles, the tapback badges, the picker) only order things within the thread:
- * once the header's glass is raised over it, nothing in the thread can climb
- * back above the glass. Its scroll padding keeps the header's height, plus the
- * glass's 28px fade, clear when the browser scrolls a focused link or
- * reaction button into view, so keyboard focus never lands under the glass.
+ * tiles, the tapback badges, the picker) only order things within the thread.
  */
 .home-chat__scroll {
   position: absolute;
-  inset: calc(-1 * var(--home-chat-head)) -10px 0;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--home-chat-head) + 40px) 10px 40px;
-  scroll-padding-top: calc(var(--home-chat-head) + 28px);
-  border-radius: 11.5px 11.5px 0 0;
+  padding: 25px 15px;
   isolation: isolate;
   pointer-events: none;
 }
@@ -441,39 +339,24 @@ html.is-theme-switching .home-chat__avatar {
   outline-offset: 2px;
 }
 
-/* —— Typing dots —— */
+/*
+ * —— Typing ——
+ * From the "Chat typing" frame: no bubble, just "Usmaan's typing..." in small
+ * accent type under the thread, typed out a letter at a time (HomeChat's
+ * TypingIndicator), its dots then cycling until the reply lands.
+ */
 .home-chat__typing {
-  gap: 4px;
-  height: 34px;
+  display: block;
+  padding: 2px 5px;
+  color: var(--home-accent);
+  font-size: 7px;
+  line-height: normal;
+  white-space: nowrap;
 }
 
-.home-chat__typing span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--home-muted);
-  animation: home-chat-dot 1.2s ease-in-out infinite;
-}
-
-.home-chat__typing span:nth-child(2) {
-  animation-delay: 160ms;
-}
-
-.home-chat__typing span:nth-child(3) {
-  animation-delay: 320ms;
-}
-
-@keyframes home-chat-dot {
-  0%,
-  60%,
-  100% {
-    opacity: 0.35;
-    transform: translateY(0);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(-3px);
-  }
+html[data-terminal] .home-chat__typing {
+  color: var(--terminal-cmd-color);
+  font-family: var(--terminal-main-font);
 }
 
 /*
@@ -714,165 +597,15 @@ html.is-theme-switching .home-chat__avatar {
 
 /* —— Composer —— */
 /*
- * The composer, the menu button, and the menu share the nav pill's glass: the
- * same translucent ground, hairline, and frost, so the thread reads through
- * them the way the page reads through the nav.
+ * The composer is a pill of the page's glass: the same translucent ground,
+ * hairline, and frost as the work cards' buttons, so the thread reads through
+ * it.
  */
 .home-chat__glass {
   background: var(--home-glass);
   border: 0.5px solid var(--home-nav-hairline);
   -webkit-backdrop-filter: var(--home-frost);
   backdrop-filter: var(--home-frost);
-}
-
-.home-chat__menu-button {
-  padding: 0;
-  cursor: pointer;
-  transition:
-    background-color 200ms ease,
-    transform 220ms var(--ease-out-expo);
-}
-
-/* A firmer ground while the card is up, so the button reads as its anchor. */
-.home-chat__menu-button[aria-expanded="true"] {
-  background: var(--home-pill);
-}
-
-.home-chat__menu-button:active {
-  transform: scale(0.94);
-}
-
-/*
- * The card pops up from the button, 6px clear of the row, and grows out of the
- * button's centre. It is always in the DOM and the open class plays it both
- * ways: in, it springs up on a long expo ease; out, it shrinks back into the
- * button and fades, quicker than it arrived, and visibility flips only once
- * that has finished so the links leave the tab order without cutting the fade
- * short. The card itself is never blurred (a filter would smear its frost);
- * the rows are, coming into focus on a short stagger as the card lands. On the
- * way out they simply go with it.
- */
-.home-chat__menu {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  width: 250px;
-  padding: 20px 15px;
-  border-radius: 12px;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(8px) scale(0.9);
-  transform-origin: 22.5px calc(100% + 28.5px);
-  transition:
-    opacity 220ms cubic-bezier(0.4, 0, 1, 1),
-    transform 240ms cubic-bezier(0.4, 0, 1, 1),
-    visibility 0s linear 240ms;
-}
-
-.home-chat__menu.is-open {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: none;
-  transition:
-    opacity 260ms ease,
-    transform 560ms var(--ease-out-expo),
-    visibility 0s;
-}
-
-/* The links sit in their own <nav>, and the language list in its own group,
- * each laid out as the card itself is. */
-.home-chat__menu-group {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.home-chat__menu-group[role="group"] {
-  gap: 10px;
-}
-
-.home-chat__menu :is(a, .home-chat__menu-row) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 25px;
-  padding: 0 2px;
-  border-radius: 4px;
-  color: var(--home-ink);
-  font-size: 14px;
-  line-height: 18px;
-  text-decoration: none;
-  opacity: 0;
-  filter: blur(3px);
-  transform: translateY(6px);
-  transition:
-    opacity 140ms ease,
-    filter 0s linear 240ms,
-    transform 0s linear 240ms;
-}
-
-.home-chat__menu-row {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-/* Last, after the five links. */
-.home-chat__menu-language {
-  --i: 5;
-}
-
-.home-chat__menu-value {
-  margin-inline-start: auto;
-  color: var(--home-muted);
-  font-size: 12px;
-}
-
-.home-chat__menu-check {
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-.home-chat__menu.is-open :is(a, .home-chat__menu-row) {
-  opacity: 1;
-  filter: none;
-  transform: none;
-  transition:
-    opacity 320ms ease calc(70ms + var(--i, 0) * 35ms),
-    filter 360ms ease calc(70ms + var(--i, 0) * 35ms),
-    transform 520ms var(--ease-out-expo) calc(70ms + var(--i, 0) * 35ms);
-}
-
-.home-chat__menu a:nth-child(2) {
-  --i: 1;
-}
-
-.home-chat__menu a:nth-child(3) {
-  --i: 2;
-}
-
-.home-chat__menu a:nth-child(4) {
-  --i: 3;
-}
-
-.home-chat__menu a:nth-child(5) {
-  --i: 4;
-}
-
-.paper-home .home-chat__menu :is(a, .home-chat__menu-row):focus-visible {
-  outline-offset: 2px;
 }
 
 .home-chat__composer:has(input:focus-visible) {
@@ -899,6 +632,43 @@ html.is-theme-switching .home-chat__avatar {
   }
 }
 
+/*
+ * A case study's tab, from the "Shifts Case Study Open" frames: a grey pill
+ * with a close mark ahead of the field. Clicking it drops the project. The
+ * terminal theme writes it as a slash command instead (below).
+ */
+.home-chat__topic {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  max-width: 185px;
+  height: 35px;
+  padding: 10px 15px;
+  border: 0.5px solid var(--home-bubble-edge);
+  border-radius: 25px;
+  background: var(--home-topic);
+  color: var(--home-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.home-chat__topic-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-chat__topic-command,
+.home-chat__prompt {
+  display: none;
+}
+
+.home-chat__topic-close {
+  flex-shrink: 0;
+}
+
 .home-chat__composer button {
   border: 0;
   cursor: pointer;
@@ -912,90 +682,6 @@ html.is-theme-switching .home-chat__avatar {
 .home-chat button:focus-visible {
   outline: 2px solid #2f5bea;
   outline-offset: 3px;
-}
-
-/*
- * —— Shimmer ——
- *
- * A glint of the work displays' blue runs through the scroll cue every few
- * seconds and then rests, so it reads as a nudge rather than a loading state.
- * The gradient is several times the label's width with the band in the
- * middle; walking background-position from 100% to 0% carries the band from
- * fully off the left edge to fully off the right, so the resting frame shows
- * none of it. The sweep is linear so the arrow can meet the band at the
- * label's end.
- *
- * The text is painted by the clipped background and its own fill is made
- * transparent with -webkit-text-fill-color rather than `color`, which leaves
- * currentColor intact for the gradient's base.
- */
-@keyframes home-shimmer-sweep {
-  0% {
-    background-position: 100% 0;
-  }
-
-  55%,
-  100% {
-    background-position: 0% 0;
-  }
-}
-
-/*
- * In the dark theme the blue is about as bright as the ink, so the cue rests
- * on a dimmer grey there and the glint lifts it instead of vanishing into it.
- */
-.home-scroll-cue {
-  --home-cue-base: var(--home-ink);
-  border-radius: 100px;
-  transition: opacity 220ms var(--ease-out-expo);
-}
-
-html[data-theme="dark"] .home-scroll-cue {
-  --home-cue-base: #8e8e93;
-}
-
-.home-scroll-cue:focus-visible {
-  outline: 2px solid #2f5bea;
-  outline-offset: 3px;
-}
-
-/* 300% keeps the band's 36–64% span clear of the label at both ends. */
-.home-scroll-cue__label {
-  background-image: linear-gradient(
-    90deg,
-    var(--home-cue-base) 0%,
-    var(--home-cue-base) 36%,
-    var(--home-shimmer) 46%,
-    var(--home-shimmer) 54%,
-    var(--home-cue-base) 64%,
-    var(--home-cue-base) 100%
-  );
-  background-size: 300% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: home-shimmer-sweep 3s linear 1s infinite;
-}
-
-.home-scroll-cue__arrow {
-  color: var(--home-cue-base);
-  animation: home-cue-arrow 3s linear 1s infinite;
-}
-
-/* The band's centre crosses the label's end at 41% of the cycle. */
-@keyframes home-cue-arrow {
-  0%,
-  32%,
-  56%,
-  100% {
-    color: var(--home-cue-base);
-  }
-
-  42%,
-  48% {
-    color: var(--home-shimmer);
-  }
 }
 
 /*
@@ -1015,8 +701,8 @@ html[data-theme="dark"] .home-scroll-cue {
 }
 
 @media (hover: hover) {
-  .home-scroll-cue:hover {
-    opacity: 0.7;
+  .home-chat__topic:hover {
+    filter: brightness(0.96);
   }
 
   .home-chat__wrap:hover .home-chat__tapback {
@@ -1024,12 +710,9 @@ html[data-theme="dark"] .home-scroll-cue {
     transform: none;
   }
 
-  .home-chat__menu.is-open :is(a, .home-chat__menu-row):hover {
-    opacity: 0.6;
-    transition: opacity 220ms var(--ease-out-expo);
-  }
 
   a.home-chat__bubble:hover,
+  a.home-chat__card:hover,
   .home-chat__link a:hover {
     filter: brightness(0.95);
   }
@@ -1070,269 +753,217 @@ html[data-theme="dark"] .home-scroll-cue {
 }
 
 /*
- * On a phone the frame's spacing runs the composer under the browser's own
- * bottom bar, so the group sits at the top of the first screen rather than
- * its centre, and the thread's padding and the bubble gap close up. The card
- * stretches to fill that first screen down to the scroll cue, its thread
- * taking the room, so the composer sits near the foot of the screen. The ghost
- * and the live layer keep the same padding, or the thread would no longer be
- * sized to its script.
+ * —— Project link card ——
+ * The "Mobile Chat Link" frame: a project's still, its name, and "Read case
+ * study" (or "View website") on a white card with a soft lift, closing a
+ * reply about that project.
  */
-@media (max-width: 768px) {
-  .home-chat {
-    justify-content: flex-start;
-    min-height: calc(100svh - 120px);
-  }
-
-  .home-chat__card {
-    --home-chat-head: 113px;
-    flex: 1 0 auto;
-  }
-
-  .home-chat__list {
-    gap: 6px;
-  }
-
-  .home-chat__ghost {
-    padding-block: 20px;
-  }
-
-  .home-chat__scroll {
-    padding-top: calc(var(--home-chat-head) + 20px);
-    padding-bottom: 20px;
-  }
-}
-
-/* —— Nav —— */
-.paper-home__nav {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.paper-home__tabs {
+.home-chat__card {
   display: flex;
   align-items: center;
-  gap: 20px;
-  flex-shrink: 0;
-  height: 40px;
-  padding: 10px 20px;
-  box-sizing: border-box;
-  border-radius: 100px;
-  background: var(--home-glass);
-  border: 0.5px solid var(--home-nav-hairline);
-  -webkit-backdrop-filter: var(--home-frost);
-  backdrop-filter: var(--home-frost);
-}
-
-/*
- * Text-only inside the pill. The frame draws every tab the same ink; the muted
- * resting colour is kept so the current page still reads at a glance off-home.
- */
-.paper-home__tabs > a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  color: var(--home-muted);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 18px;
-  text-align: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--home-card);
+  box-shadow: 0 4px 4px var(--home-shadow-faint);
+  color: var(--text-dark);
   text-decoration: none;
-  background: none;
-  border: 0;
-  transition: color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: filter 220ms var(--ease-out-expo);
+  -webkit-touch-callout: none;
 }
 
-.paper-home__tabs a.is-active {
-  color: var(--home-ink);
-}
-
-/*
- * —— Hero chrome ——
- * The homepage's header (SiteChrome's hideOnHero): while the chat hero is on
- * screen the nav is out of the way and the theme toggle waits at the right
- * edge. HeroNavGate adds is-revealed once the work stack is in view and
- * measures --hero-toggle-shift; the fallback is the same sum from the shell's
- * width and a typical nav, close enough for the frames before it has run.
- * Tabbing into the hidden nav brings it back too, so it is never out of reach.
- */
-.paper-home__chrome.is-hero.is-ready .paper-home__nav,
-.paper-home__chrome.is-hero.is-ready .paper-home__theme-slot {
-  transition:
-    opacity 400ms var(--ease-out-expo),
-    transform 500ms var(--ease-out-expo);
-}
-
-.paper-home__chrome.is-hero:not(.is-revealed):not(:has(.paper-home__nav:focus-within))
-  .paper-home__nav {
-  opacity: 0;
-  transform: translateY(-8px);
-  pointer-events: none;
-}
-
-.paper-home__chrome.is-hero:not(.is-revealed):not(:has(.paper-home__nav:focus-within))
-  .paper-home__theme-slot {
-  transform: translateX(
-    var(--hero-toggle-shift, calc((min(1512px, 100vw) - 2 * var(--home-gutter) - 345px) / 2))
-  );
-}
-
-/* —— Theme toggle —— */
-.paper-home__theme {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.home-chat__card-thumb {
+  display: block;
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  box-sizing: border-box;
-  border-radius: 100px;
-  color: var(--home-ink);
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  isolation: isolate;
-  background: var(--home-glass);
-  border: 0.5px solid var(--home-nav-hairline);
-  -webkit-backdrop-filter: var(--home-frost);
-  backdrop-filter: var(--home-frost);
-  pointer-events: auto;
-  box-shadow: none;
-  transition:
-    background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  width: 125px;
+  height: 72px;
+  object-fit: cover;
 }
 
-/*
- * Both icons are always rendered and CSS picks the right one from the theme
- * attribute, so the correct glyph is painted on the first frame without React
- * having to know the theme during hydration.
- */
-.paper-home__theme .theme-icon {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  margin: auto;
-  width: 24px;
-  height: 24px;
-  opacity: 0;
-  transform: rotate(-70deg) scale(0.7);
-  transition:
-    opacity 320ms var(--ease-out-expo),
-    transform 320ms var(--ease-out-expo);
+.home-chat__card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-/* Keeps the icon's turn when the fallback theme fade's blanket transition
- * (globals.css, !important) would otherwise snap it into place. */
-html.is-theme-switching .paper-home__theme .theme-icon {
-  transition:
-    opacity 320ms var(--ease-out-expo),
-    transform 320ms var(--ease-out-expo) !important;
+.home-chat__card-title,
+.home-chat__card-action {
+  font-size: 12px;
+  line-height: 1.28571;
 }
 
-html:not([data-theme="dark"]) .paper-home__theme .theme-icon--moon,
-html[data-theme="dark"] .paper-home__theme .theme-icon--sun {
-  opacity: 1;
-  transform: none;
+.home-chat__card-title {
+  color: var(--text-dark);
 }
 
-.paper-home__theme:focus-visible {
-  outline: 2px solid #2f5bea;
+.home-chat__card-action {
+  color: var(--home-link-muted);
+}
+
+.home-chat__card-action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-chat__card-arrow {
+  flex-shrink: 0;
+}
+
+.home-chat__card-arrow--end {
+  margin-left: auto;
+  color: var(--home-send-icon);
+}
+
+.home-chat__card-arrow--inline {
+  display: none;
+}
+
+.paper-home a.home-chat__card:focus-visible {
+  outline: 2px solid var(--home-accent);
   outline-offset: 3px;
 }
 
-/* —— Live status —— */
-.hero-live {
-  position: relative;
-  display: block;
-  width: 6px;
-  height: 6px;
-  flex: 0 0 6px;
-  border-radius: 50%;
-  background: #2f5bea;
-}
-
-.hero-live::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: #2f5bea;
-  content: "";
-  opacity: 0;
-}
-
-.hero-live.is-beating::after {
-  animation: home-live-pulse 1s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes home-live-pulse {
-  0% {
-    opacity: 0.35;
-    transform: scale(1);
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-}
-
-.local-time {
-  display: inline-flex;
-  align-items: center;
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.local-time .time-digit {
-  display: inline-block;
-  line-height: 1;
-}
-
-.local-time .time-digit.changing {
-  animation: home-digit-roll 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes home-digit-roll {
-  0% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  40% {
-    opacity: 0;
-    transform: translateY(-60%);
-  }
-  41% {
-    opacity: 0;
-    transform: translateY(60%);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.hero-daynight {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 2px;
-}
-
-.hero-daynight svg {
+/*
+ * —— Phones ——
+ * In the sheet the composer holds a still "Ask a follow up", and a case
+ * study's tab is left out: the docked composer that opened the sheet already
+ * named the project.
+ */
+.home-chat__placeholder-narrow {
   display: none;
-  width: 13px;
-  height: 13px;
 }
 
-.hero-daynight.is-day .dn-sun,
-.hero-daynight.is-night .dn-moon {
+@media (max-width: 1023px) {
+  .home-chat__placeholder-wide,
+  .home-chat__topic {
+    display: none;
+  }
+
+  .home-chat__placeholder-narrow {
+    display: contents;
+  }
+}
+
+/*
+ * —— Terminal ——
+ * The chat as a shell session, from the "(Terminal)" frames: bubbles become
+ * plain grey lines, each of the visitor's behind a prompt chevron on a darker
+ * band, and the composer a full-width prompt between two hairlines, with a
+ * block cursor and no send button (Return sends). The connect tiles keep the
+ * dark theme's.
+ */
+html[data-terminal] .home-chat__bubble {
+  border: 0;
+  border-radius: var(--terminal-radius);
+  background: transparent;
+  color: var(--terminal-text-color);
+  line-height: normal;
+}
+
+html[data-terminal] .home-chat__row.is-sent {
+  justify-content: flex-start;
+  background: rgba(43, 43, 43, 0.5);
+}
+
+html[data-terminal] .home-chat__row.is-sent .home-chat__wrap {
+  max-width: 100%;
+}
+
+html[data-terminal] .home-chat__prompt {
   display: block;
+  flex-shrink: 0;
+  color: var(--terminal-icon-color);
+}
+
+html[data-terminal] .home-chat__row.is-sent .home-chat__bubble {
+  gap: 10px;
+}
+
+html[data-terminal] .home-chat__bar {
+  padding-inline: 0;
+}
+
+html[data-terminal] .home-chat__composer {
+  width: 100%;
+  border-width: 0.5px 0;
+  border-color: rgba(130, 130, 130, 0.5);
+  border-radius: var(--terminal-radius);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-terminal] .home-chat__composer input {
+  color: var(--terminal-text-color);
+  caret-color: var(--terminal-text-color);
+}
+
+html[data-terminal] .home-chat__send {
+  display: none;
+}
+
+html[data-terminal] .home-chat__caret {
+  width: 6px;
+  background: var(--terminal-text-color);
+}
+
+html[data-terminal] .home-chat__placeholder {
+  color: var(--terminal-text-color);
+}
+
+html[data-terminal] .home-chat__topic {
+  border: 0;
+  background: transparent;
+  color: var(--terminal-cmd-color);
+}
+
+html[data-terminal] .home-chat__topic-close,
+html[data-terminal] .home-chat__topic-label {
+  display: none;
+}
+
+html[data-terminal] .home-chat__topic-command {
+  display: inline;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The link card as a terminal link: the still, the name, and a lavender link. */
+html[data-terminal] .home-chat__card {
+  padding: 8px 12px;
+  border-radius: var(--terminal-radius);
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-terminal] .home-chat__card-title,
+html[data-terminal] .home-chat__card-action {
+  font-size: 14px;
+  line-height: 1.42857;
+}
+
+html[data-terminal] .home-chat__card-title {
+  color: var(--terminal-text-color);
+}
+
+html[data-terminal] .home-chat__card-action {
+  color: var(--terminal-cmd-color);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-terminal] .home-chat__card-arrow--end {
+  display: none;
+}
+
+html[data-terminal] .home-chat__card-arrow--inline {
+  display: block;
+  width: 16px;
+  height: 16px;
+  color: var(--terminal-cmd-color);
 }
 
 /* —— Case reveal —— */
@@ -1394,7 +1025,7 @@ html[data-theme="dark"] .paper-home__theme .theme-icon--sun {
 /* —— Media —— */
 .paper-home__case-media {
   display: block;
-  width: min(100%, var(--home-media));
+  width: 100%;
   flex: 1 1 auto;
   min-width: 0;
   border-radius: var(--radius-media);
@@ -1584,22 +1215,54 @@ html[data-theme="dark"] .paper-home__case[data-work="otrs"] .paper-home__case-me
   background: var(--home-media-bg);
 }
 
-/* Once the card stacks, the media leads and the copy follows. */
-@media (max-width: 1200px) {
-  .paper-home__case-media {
-    width: 100%;
-    max-width: none;
-    order: -1;
-  }
+/*
+ * —— Terminal ——
+ * The displays drop their blue containers and sit straight on the panel; the
+ * buttons lose their glass and lead with the prompt chevron instead of
+ * trailing the arrow.
+ */
+.paper-home__cta-prompt {
+  display: none;
+}
+
+html[data-terminal] .paper-home__case .paper-home__case-media {
+  border-radius: var(--terminal-radius);
+  clip-path: none;
+  background: transparent;
+}
+
+html[data-terminal] .paper-home__case .paper-home__case-media::before,
+html[data-terminal] .paper-home__case .paper-home__case-media::after {
+  display: none;
+}
+
+html[data-terminal] .paper-home__case .paper-home__case-media > video {
+  background: transparent;
+}
+
+html[data-terminal] .paper-home__cta {
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--terminal-text-color);
+  line-height: normal;
+}
+
+html[data-terminal] .paper-home__cta .paper-home__cta-prompt {
+  display: block;
+  width: 16px;
+  height: 16px;
+  color: var(--terminal-icon-color);
+}
+
+html[data-terminal] .paper-home__cta svg:not(.paper-home__cta-prompt) {
+  display: none;
 }
 
 /* —— Hover —— */
 @media (hover: hover) {
-  .paper-home__tabs a:hover,
-  .paper-home__tabs a.is-active:hover {
-    color: var(--home-ink);
-  }
-
   .paper-home__cta:hover {
     background: var(--home-pill);
   }
@@ -1623,29 +1286,6 @@ html[data-theme="dark"] .paper-home__case[data-work="otrs"] .paper-home__case-me
   outline-offset: 3px;
 }
 
-/*
- * The floating pill is the nav at every width — there is no mobile dropdown.
- * It only needs to shed enough width to clear a 320px screen.
- */
-@media (max-width: 600px) {
-  .paper-home__tabs {
-    gap: 14px;
-    padding: 10px 16px;
-  }
-}
-
-@media (max-width: 360px) {
-  .paper-home__tabs {
-    gap: 10px;
-    padding: 9px 13px;
-  }
-
-  .paper-home__tabs > a {
-    font-size: 13px;
-  }
-}
-
-
 @media (max-width: 600px) {
   .paper-home__cta {
     min-height: 40px;
@@ -1653,11 +1293,6 @@ html[data-theme="dark"] .paper-home__case[data-work="otrs"] .paper-home__case-me
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-live.is-beating::after,
-  .local-time .time-digit.changing {
-    animation: none;
-  }
-
   .paper-home a {
     transition: none;
   }
@@ -1671,51 +1306,27 @@ html[data-theme="dark"] .paper-home__case[data-work="otrs"] .paper-home__case-me
 
   .paper-home__cta,
   .paper-home__cta svg,
-  .paper-home__tabs a,
-  .paper-home__tabs,
-  .paper-home__theme,
-  .paper-home__theme .theme-icon,
-  .paper-home__chrome.is-hero.is-ready .paper-home__nav,
-  .paper-home__chrome.is-hero.is-ready .paper-home__theme-slot,
   .home-chat__avatar,
-  .home-chat__head::before,
   .home-chat__hat,
-  .home-chat__menu-button,
-  .home-chat__menu,
-  .home-chat__menu.is-open,
-  .home-chat__menu :is(a, .home-chat__menu-row),
-  .home-chat__menu.is-open :is(a, .home-chat__menu-row),
   .home-chat__bubble,
   .home-chat__link,
   .home-chat__link a,
   .home-chat__tapback,
   .home-chat__picker button,
-  .home-chat__composer button,
-  .home-scroll-cue {
+  .home-chat__composer button {
     transition: none;
     animation: none;
   }
 
-  .home-scroll-cue__label,
-  .home-scroll-cue__arrow {
-    background: none;
-    -webkit-text-fill-color: currentColor;
-    animation: none;
-  }
 
   .home-chat__letter {
     animation: none;
   }
 
-  .home-scroll-cue__label,
-  .home-scroll-cue__arrow {
-    color: var(--home-ink);
-  }
 
   .home-chat__row,
   .home-chat__link + .home-chat__link,
   .home-chat__picker,
-  .home-chat__typing span,
   .home-chat__caret,
   .home-chat__wrap.has-reaction .home-chat__tapback {
     animation: none;
@@ -1732,313 +1343,5 @@ html[data-theme="dark"] .paper-home__case[data-work="otrs"] .paper-home__case-me
     opacity: 1;
     transform: none;
     animation: none;
-  }
-}
-
-/*
- * —— Work section ——
- *
- * The "New Work Section" Wonder frames: each work fills the viewport, media
- * on top and copy beneath, and the page snaps from one to the next. The media
- * takes whatever height is left once the copy (about 190px), the nav above,
- * and the docked chat below have theirs, keeping its 906 x 612 shape, so a
- * short laptop screen still shows the whole slide. The copy keeps a readable
- * width even when the media has shrunk below it.
- */
-html:has(.work-stack) {
-  scroll-snap-type: y proximity;
-}
-
-.work-slide {
-  /* Never below 320px: on a landscape phone (wide but under ~470px tall) the
-     height sum goes to zero, so the slide grows past the screen instead. */
-  --work-media-w: min(var(--home-media), 100%, max(320px, calc((100svh - 468px) * 1.4804)));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100svh;
-  padding: 96px 0 104px;
-  box-sizing: border-box;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-
-.work-slide__body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  width: max(var(--work-media-w), min(640px, 100%));
-}
-
-.work-slide .paper-home__case-media {
-  flex: none;
-  width: var(--work-media-w);
-  max-width: 100%;
-  order: 0;
-}
-
-.work-slide__copy {
-  width: 100%;
-}
-
-/* The CTAs match the docked composer and the next/back tabs: all 45px tall. */
-.work-slide .paper-home__cta {
-  min-height: 45px;
-}
-
-@media (max-width: 768px) {
-  .work-slide {
-    --work-media-w: 100%;
-    align-items: flex-start;
-    padding: 88px 0 150px;
-    scroll-snap-stop: normal;
-  }
-
-  .work-slide__body {
-    gap: 16px;
-  }
-}
-
-/*
- * The docked chat. It is fixed to the bottom of the screen, 560px wide like
- * the hero's composer it glides out of (WorkChat animates the glide). While it
- * is docked the hero's own bar is hidden, so there is only ever one composer.
- */
-.work-chat {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: min(560px, calc(100% - 40px));
-  transform: translateX(-50%);
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.work-chat.is-shown {
-  visibility: visible;
-}
-
-.work-chat.is-shown > * {
-  pointer-events: auto;
-}
-
-/* The hero's bar fades back in as the dock fades out, like the nav. */
-[data-chat-bar] {
-  transition: opacity 400ms var(--ease-out-expo);
-}
-
-html[data-work-docked] [data-chat-bar] {
-  visibility: hidden;
-  opacity: 0;
-  transition: none;
-}
-
-/*
- * The thread has no pane of its own: the bubbles are solid, so they sit
- * straight on the slide, and anything around them (the copy, the CTAs) stays
- * sharp and clickable. It never reaches the media: WorkChat caps its height at
- * the room between the media's foot and the composer (--work-thread-max), and
- * fades each bubble as it scrolls up toward that edge, keeping the latest
- * question and its answer nearly solid. The mask only softens the last 24px,
- * where a bubble scrolls out of view.
- */
-.work-chat__thread {
-  display: none;
-  flex-direction: column;
-  max-height: var(--work-thread-max, min(499px, calc(100svh - 260px)));
-  padding: 64px 15px 12px;
-  box-sizing: border-box;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px);
-  mask-image: linear-gradient(to bottom, transparent, #000 24px);
-}
-
-/* Only the bubbles take the pointer; the gaps between them belong to the page. */
-.work-chat.is-shown > .work-chat__thread {
-  pointer-events: none;
-}
-
-.work-chat__list .home-chat__wrap {
-  pointer-events: auto;
-}
-
-.work-chat__thread.is-shown {
-  display: flex;
-}
-
-.work-chat__thread::-webkit-scrollbar {
-  display: none;
-}
-
-.work-chat__list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: auto 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* The work tab: the title of the work in view, and the way to stop asking about it. */
-.work-chat .work-chat__tab {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 5px;
-  max-width: 180px;
-  height: 30px;
-  padding: 0 12px;
-  border: 0.5px solid var(--home-bubble-edge);
-  border-radius: 25px;
-  background: var(--home-bubble);
-  color: var(--home-ink);
-  font-size: 14px;
-  line-height: 1.28571;
-  white-space: nowrap;
-}
-
-.work-chat .work-chat__tab {
-  transition:
-    max-width 220ms var(--ease-out-expo),
-    padding 220ms var(--ease-out-expo),
-    margin 220ms var(--ease-out-expo),
-    opacity 140ms ease,
-    border-width 220ms var(--ease-out-expo);
-}
-
-.work-chat.is-leaving .work-chat__tab {
-  max-width: 0;
-  margin-right: -8px;
-  padding-inline: 0;
-  border-width: 0;
-  opacity: 0;
-  overflow: hidden;
-}
-
-.work-chat__tab svg {
-  flex-shrink: 0;
-  opacity: 0.7;
-  transition: opacity 200ms ease;
-}
-
-.work-chat__tab:focus-visible {
-  outline: 2px solid #2f5bea;
-  outline-offset: 2px;
-}
-
-/* The next and back tabs, at the bottom right, beside the composer. */
-.work-tabs {
-  position: fixed;
-  right: 25px;
-  bottom: 28px;
-  z-index: 40;
-  display: flex;
-  gap: 10px;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(8px);
-  transition:
-    opacity 240ms ease,
-    transform 240ms var(--ease-out-expo),
-    visibility 0s 240ms;
-}
-
-.work-tabs.is-shown {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition:
-    opacity 320ms ease 120ms,
-    transform 480ms var(--ease-out-expo) 120ms,
-    visibility 0s;
-}
-
-.work-tabs__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 45px;
-  padding: 0 15px;
-  box-sizing: border-box;
-  border: 0.5px solid var(--home-nav-hairline);
-  border-radius: 50px;
-  background: var(--home-glass);
-  -webkit-backdrop-filter: var(--home-frost);
-  backdrop-filter: var(--home-frost);
-  color: var(--home-muted);
-  font-size: 14px;
-  line-height: 1.28571;
-  cursor: pointer;
-  transition:
-    background-color 200ms ease,
-    color 200ms ease,
-    transform 220ms var(--ease-out-expo);
-}
-
-.work-tabs__tab:active {
-  transform: scale(0.96);
-}
-
-.work-tabs__tab:focus-visible {
-  outline: 2px solid #2f5bea;
-  outline-offset: 3px;
-}
-
-@media (hover: hover) {
-  .work-tabs__tab:hover {
-    background: var(--home-pill);
-    color: var(--home-ink);
-  }
-
-  .work-chat__tab:hover svg {
-    opacity: 1;
-  }
-}
-
-/*
- * Once the screen is too narrow for the tabs to sit beside the composer, they
- * stack above it, lined up with its right edge, and the thread leaves room.
- */
-@media (max-width: 1100px) {
-  .work-tabs {
-    right: max(20px, calc(50% - 280px));
-    bottom: 83px;
-  }
-
-  .work-tabs__tab {
-    padding: 0 12px;
-  }
-
-  .work-chat {
-    gap: 65px;
-  }
-}
-
-@media (max-width: 768px) {
-  .work-chat .work-chat__tab {
-    max-width: 130px;
-    padding: 0 10px;
-  }
-
-  .work-chat__thread {
-    max-height: var(--work-thread-max, min(440px, calc(100svh - 300px)));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-chat-bar],
-  .work-chat .work-chat__tab,
-  .work-tabs,
-  .work-tabs.is-shown,
-  .work-tabs__tab,
-  .work-chat__tab svg {
-    transition: none;
   }
 }

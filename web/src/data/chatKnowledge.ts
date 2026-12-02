@@ -23,8 +23,10 @@ import type { LocaleReplies } from "./chatLocales/types";
 import { heroLink, type ChatCommand, type ChatIcon } from "./heroChat";
 import { projects, type Project } from "./projects";
 
-/** A plain text bubble, or a link bubble. */
-export type ReplyBubble = string | { text: string; href: string; icon?: ChatIcon };
+/** A plain text bubble, a link bubble, or a project's link card. */
+export type ReplyBubble =
+  | string
+  | { text: string; href: string; icon?: ChatIcon; project?: Project["slug"] };
 
 export type Intent = {
   id: string;
@@ -126,23 +128,23 @@ function projectIntents(): Intent[] {
     const aliases = [project.title.toLowerCase(), ...(talk?.aliases ?? [])];
     const caseId = `project-${project.slug}-open`;
 
-    const offer = project.caseHref
-      ? "Want to read the case study?"
-      : project.siteHref
-        ? "Want to see the live site?"
-        : null;
+    // The reply ends on the project's link card: the case study, or the live
+    // site when there is none. "Yes" still opens it (`more`, below).
+    const href = project.caseHref ?? project.siteHref;
+    const card: ReplyBubble[] = href
+      ? [{ text: project.title, href, project: project.slug }]
+      : [];
 
     const intent: Intent = {
       id: `project-${project.slug}`,
       phrases: aliases,
       weight: 3,
-      replies: [[...lines, ...(offer ? [offer] : [])]],
-      more: offer ? caseId : undefined,
-      localize: ({ projects: told, ui }) => {
+      replies: [[...lines, ...card]],
+      more: href ? caseId : undefined,
+      localize: ({ projects: told }) => {
         const translated = told[project.slug];
         if (!translated) return undefined;
-        const ask = project.caseHref ? ui.offerCase : project.siteHref ? ui.offerSite : null;
-        return [[...translated, ...(ask ? [ask] : [])]];
+        return [[...translated, ...card]];
       },
     };
 

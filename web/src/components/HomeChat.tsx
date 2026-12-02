@@ -11,14 +11,11 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { CONTACT_OPEN_EVENT } from "@/components/ContactModal";
-import LiveStatus from "@/components/LiveStatus";
-import ScrollCue from "@/components/ScrollCue";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ReplyBubble } from "@/data/chatKnowledge";
+import { caseStudyAnswer } from "@/lib/caseStudyChat";
 import {
-  LOCALE_BY_CODE,
-  LOCALES,
-  isLocaleCode,
   loadReplies,
   prefetchPreferred,
   type LocaleCode,
@@ -31,45 +28,76 @@ import {
   type ChatIcon,
   type ChatMessage,
 } from "@/data/heroChat";
-import { isBirthday, msUntilNextMidnight } from "@/lib/birthday";
 import {
   INITIAL_CONTEXT,
   detectLanguage,
   replyLanguage,
   respond,
+  words,
   type ChatContext,
 } from "@/lib/chatMatcher";
+import { projects, type Project } from "@/data/projects";
 import { REACTIONS, type Reaction, type Reactions } from "@/lib/chatReactions";
+import { CHAT_INTRO_DONE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
 
 /**
  * A scripted bubble, a visitor's own (`from: "me"`), or a reply to one.
  * `lang` is set on anything not in English, so a screen reader switches voice
  * and Urdu runs right to left.
  */
-export type Bubble = ChatMessage & { from?: "me"; lang?: LocaleCode };
+type Bubble = ChatMessage & { from?: "me"; lang?: LocaleCode };
 
-/** The language the visitor picked in the menu, kept for the visit. */
-const LANGUAGE_KEY = "home-chat-language";
+/**
+ * The project a case study's chat is about. The composer carries it as a tab
+ * ("Shifts Management", or "/Shifts-Management" in the terminal theme) with
+ * its own placeholder, and a question that matches nothing on its own is
+ * asked again about this project. Closing the tab drops it.
+ */
+export type ChatTopic = {
+  /** The project the case study is about. */
+  slug: Project["slug"];
+  /** The tab's label, and the project's name the matcher knows. */
+  label: string;
+  /** The composer's placeholder while the tab is on. */
+  placeholder: string;
+};
 
 /** The beat before the first typing dots, so the header lands first. */
 const START_DELAY_MS = 500;
 /** The breath between one bubble landing and the next being "typed". */
 const PAUSE_MS = 120;
+/** The same breath inside a reply: answers come back brisker than the intro. */
+const REPLY_PAUSE_MS = 70;
 /** The beat after a reply's last bubble lands before its command runs. */
 const COMMAND_DELAY_MS = 400;
-/** The beat between the visitor sending and the typing dots appearing. */
-const READ_DELAY_MS = 300;
+/** The beat between the visitor sending and the typing indicator appearing. */
+const READ_DELAY_MS = 120;
 const LONG_PRESS_MS = 450;
 /** Enough of a visitor's side of the thread to scroll back through. */
 const MAX_EXTRA = 30;
 
 /** Longer messages take longer to "type"; a link takes a short beat. */
-export function typingMs(message: ChatMessage) {
+function typingMs(message: ChatMessage) {
   return message.href ? 320 : Math.min(1300, 520 + message.text.length * 6);
 }
 
+/** A reply's bubbles are "typed" faster than the intro, so answers feel quick. */
+function replyTypingMs(message: ChatMessage) {
+  return message.href ? 200 : Math.min(750, 260 + message.text.length * 2.5);
+}
+
+/** Portfolio intents that can also be questions about the open project. */
+const CASE_TOPICS = new Set([
+  "work", "who", "background", "research", "tools", "team", "process", "hardest", "code",
+  "inspiration", "mobile", "philosophy", "site", "test", "clients",
+]);
+
+const CASE_SECTION_BY_INTENT: Record<string, string> = {
+  tools: "tools", team: "collaborators", research: "research", process: "process", hardest: "challenge",
+};
+
 /** How a reply bubble is read out in the status line. */
-export function spoken(bubble: ReplyBubble, locale: LocaleReplies | null) {
+function spoken(bubble: ReplyBubble, locale: LocaleReplies | null) {
   if (typeof bubble === "string") return bubble;
   return locale ? locale.ui.link(bubble.text) : `Link: ${bubble.text}.`;
 }
@@ -109,8 +137,10 @@ function threadItems(scripted: ChatMessage[]): ThreadItem[] {
 
 const BUBBLE_BASE =
   "home-chat__bubble flex items-center gap-[5px] rounded-[18px] px-3 py-2 text-sm leading-[18px] font-normal [overflow-wrap:anywhere]";
-export const BUBBLE_RECEIVED = `${BUBBLE_BASE} border-[0.5px] border-bubble-edge bg-bubble text-ink`;
-const BUBBLE_SENT = `${BUBBLE_BASE} bg-bubble-sent text-white`;
+const BUBBLE_RECEIVED = `${BUBBLE_BASE} border-[0.5px] border-bubble-edge bg-bubble text-ink`;
+const BUBBLE_SENT = `${BUBBLE_BASE} bg-bubble-out text-bubble-out-ink`;
+
+const PROJECT_BY_SLUG = new Map(projects.map((project) => [project.slug, project]));
 
 /**
  * The homepage hero, ported from the "Hero v3" Paper frame: a message thread
@@ -119,151 +149,41 @@ const BUBBLE_SENT = `${BUBBLE_BASE} bg-bubble-sent text-white`;
  * src/lib/chatMatcher.ts picks a scripted reply from src/data/chatKnowledge.ts,
  * sent here bubble by bubble behind the same typing dots. A reply can carry a
  * command, run once it has landed: "portfolio" scrolls to the work stack,
- * "about", "explorations", and "references" open those pages, and "contact"
- * opens the contact modal.
+ * "about" and "explorations" open those pages in the shell's panel,
+ * "references" opens in a new tab, and "contact" opens the contact form (the
+ * panel on desktop, a sheet on phones).
+ * The shell starts a fresh thread when the conversation context changes.
  *
  * The server renders the finished thread, hidden, and the sequence replays it
  * once this mounts. Without JS (the <noscript> rule), with reduced motion (the
  * media query in paper-home.css), or when the script arrives after the CSS
  * fallback has already shown it, the finished thread simply stays.
  */
-/**
- * Whether the avatar wears its party hat: all of December 6th, New York time.
- * Checked in the browser, never at build time, since the page is prerendered
- * and would otherwise keep whatever the build day said. A timer re-checks at
- * midnight, so a tab left open across it gains or loses the hat on cue. In
- * development, `?hat` forces it on for a look.
- */
-function subscribeToMidnight(onChange: () => void) {
-  let timer = 0;
-  function arm() {
-    timer = window.setTimeout(() => {
-      onChange();
-      arm();
-    }, msUntilNextMidnight());
-  }
-  arm();
-  return () => window.clearTimeout(timer);
-}
-
-function hatSnapshot() {
-  if (
-    process.env.NODE_ENV !== "production" &&
-    new URLSearchParams(window.location.search).has("hat")
-  ) {
-    return true;
-  }
-  return isBirthday();
-}
-
-function useBirthdayHat() {
-  return useSyncExternalStore(subscribeToMidnight, hatSnapshot, () => false);
-}
-
-/** A small striped cone with a pom-pom, perched off-centre on the portrait. */
-function PartyHat() {
-  return (
-    <svg
-      className="home-chat__hat"
-      width="20"
-      height="24"
-      viewBox="0 0 20 24"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M10 3 L18 22 Q10 24.5 2 22 Z" fill="#f2c94c" />
-      <path d="M7.6 8.7 L12.4 8.7 L13.9 12.3 L6.1 12.3 Z" fill="#eb5757" />
-      <path d="M4.7 15.6 L15.3 15.6 L16.8 19.2 L3.2 19.2 Z" fill="#2f80ed" />
-      <path
-        d="M10 3 L18 22 Q10 24.5 2 22 Z"
-        fill="none"
-        stroke="#00000026"
-        strokeWidth="0.5"
-      />
-      <circle cx="10" cy="3" r="2.4" fill="#eb5757" />
-    </svg>
-  );
-}
-
-const CONFETTI_COLORS = ["#f2c94c", "#eb5757", "#2f80ed", "#27ae60", "#bb6bd9"];
-const CONFETTI_PIECES = 18;
-
-/**
- * Pops a handful of confetti out of the hat's tip: each piece is flung up and
- * out, then falls past the portrait and fades. One burst at a time, so a
- * cursor wiggling over the avatar doesn't pile them up, and none at all for
- * visitors who ask for reduced motion.
- */
-function burstConfetti(layer: HTMLElement) {
-  if (layer.childElementCount > 0) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  const random = (min: number, max: number) => min + Math.random() * (max - min);
-  const pieces: Animation[] = [];
-
-  for (let i = 0; i < CONFETTI_PIECES; i++) {
-    const piece = document.createElement("span");
-    piece.className = "home-chat__confetti-piece";
-    piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
-    if (i % 3 === 0) piece.style.borderRadius = "50%";
-    layer.append(piece);
-
-    const dx = random(-52, 52);
-    const rise = random(4, 12);
-    const fall = random(56, 86);
-    const spin = random(-540, 540);
-
-    pieces.push(
-      piece.animate(
-        [
-          { transform: "translate(0, 0) rotate(0deg) scale(0.4)", opacity: 1, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" },
-          { transform: `translate(${dx * 0.6}px, ${-rise}px) rotate(${spin * 0.25}deg) scale(1)`, opacity: 1, offset: 0.18, easing: "cubic-bezier(0.45, 0, 0.8, 0.7)" },
-          { transform: `translate(${dx}px, ${fall}px) rotate(${spin}deg) scale(0.9)`, opacity: 0 },
-        ],
-        // Keep finished pieces invisible until the whole burst is removed.
-        { duration: random(1000, 1400), delay: random(0, 120), fill: "both" },
-      ),
-    );
-  }
-
-  Promise.all(pieces.map((piece) => piece.finished))
-    .catch(() => {})
-    .finally(() => layer.replaceChildren());
-}
-
-export default function HomeChat() {
-  const [booted, setBooted] = useState(false);
+export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; showIntro: boolean }) {
+  const [booted, setBooted] = useState(!showIntro);
   const [count, setCount] = useState(0);
   const [typing, setTyping] = useState(false);
   const [extra, setExtra] = useState<Bubble[]>([]);
   const [draft, setDraft] = useState("");
   const [openFor, setOpenFor] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
-  // Whether the thread has scrolled, so its top messages are passing under
-  // the header and the frosted edge should be up to receive them.
-  const [scrolled, setScrolled] = useState(false);
+  // The tab the visitor closed. A new page brings a new topic, so its tab shows.
+  const [dismissed, setDismissed] = useState<ChatTopic>();
+  const router = useRouter();
   // What a screen reader is told about the visitor's own turns. The scripted
   // thread is never announced: it is there to be read, not narrated at them.
   const [status, setStatus] = useState("");
   const [statusLang, setStatusLang] = useState<LocaleCode>("en");
-  // "auto" follows whatever the visitor writes in; a language pins it.
-  const [language, setLanguage] = useState<LocaleCode | "auto">("auto");
 
   const [reactions, setReactions] = useState<Reactions>({});
-  const hasHat = useBirthdayHat();
-  const confettiRef = useRef<HTMLSpanElement>(null);
-
-  function popConfetti() {
-    if (confettiRef.current) burstConfetti(confettiRef.current);
-  }
+  const activeTopic = topic && topic !== dismissed ? topic : undefined;
 
   const timers = useRef(new Set<number>());
   const nextId = useRef(0);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const headRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const caseFollowUp = useRef<string[]>([]);
   const lastTop = useRef<number | null>(null);
   // What the conversation has offered and repeated so far. Only replies read
   // it, so it never needs a render.
@@ -285,7 +205,13 @@ export default function HomeChat() {
     timers.current.clear();
   }
 
+  useEffect(() => () => {
+    clearTimers();
+    turn.current++;
+  }, []);
+
   useEffect(() => {
+    if (!showIntro) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function send(index: number) {
@@ -301,8 +227,10 @@ export default function HomeChat() {
         while (end < HERO_CHAT.length && HERO_CHAT[end].href) end++;
       }
       setCount(end);
-      if (end === HERO_CHAT.length) setTyping(false);
-      else later(() => send(end), PAUSE_MS);
+      if (end === HERO_CHAT.length) {
+        setTyping(false);
+        window.dispatchEvent(new Event(CHAT_INTRO_DONE_EVENT));
+      } else later(() => send(end), PAUSE_MS);
     }
 
     // The sequence only plays when this has the thread from the start. If it
@@ -317,43 +245,15 @@ export default function HomeChat() {
       setBooted(true);
       setCount(settle ? HERO_CHAT.length : 0);
       if (!settle) later(() => send(0), START_DELAY_MS);
-
-      let saved: string | null = null;
-      try {
-        saved = window.sessionStorage.getItem(LANGUAGE_KEY);
-      } catch {
-        // Storage can be blocked; the chat simply starts on "auto".
-      }
-      if (isLocaleCode(saved)) {
-        conversation.current = { ...conversation.current, lang: saved, pinned: true };
-        setLanguage(saved);
-        void loadReplies(saved);
-      }
+      else window.dispatchEvent(new Event(CHAT_INTRO_DONE_EVENT));
     }, 0);
 
-    return clearTimers;
-  }, []);
+  }, [showIntro]);
 
   // Each arrival grows the thread, which moves everything already in it. Play
   // that move instead of letting it jump: start the list where it was and ease
   // it to where it now is. offsetTop ignores the transform, so a bubble landing
   // mid-animation still measures the real layout.
-  // The scroller reaches up behind the header so the thread can pass under its
-  // glass; paper-home.css sizes that reach from the header's height, kept here
-  // as it changes (the status line wraps on a narrow screen).
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    const head = headRef.current;
-    if (!card || !head) return;
-
-    const sync = () => card.style.setProperty("--home-chat-head", `${head.offsetHeight}px`);
-    sync();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(sync);
-    observer.observe(head);
-    return () => observer.disconnect();
-  }, []);
-
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     const list = listRef.current;
@@ -395,7 +295,7 @@ export default function HomeChat() {
     setTyping(false);
     setStatus("");
 
-    if (!booted || count < HERO_CHAT.length) {
+    if (showIntro && (!booted || count < HERO_CHAT.length)) {
       setBooted(true);
       setCount(HERO_CHAT.length);
     }
@@ -437,11 +337,73 @@ export default function HomeChat() {
   }
 
   function answer(text: string, locale: LocaleReplies | null) {
-    const reply = respond(text, conversation.current, locale);
+    const previous = conversation.current;
+    const context = topic && previous.offer === `project-${topic.slug}-open`
+      ? { ...previous, offer: null }
+      : previous;
+    let reply = respond(text, context, locale);
+    const remaining = caseFollowUp.current;
+    caseFollowUp.current = [];
+
+    if (activeTopic) {
+      const asked = words(text).join(" ");
+      const namesAnotherProject = projects.some(project =>
+        project.slug !== activeTopic.slug &&
+        [project.slug, project.title, project.shortName].some(name =>
+          name && ` ${asked} `.includes(` ${words(name).join(" ")} `),
+        ),
+      );
+      const navigation = /^(?:(?:show|open|view|see|go to) (?:me )?(?:the |your )?)?(?:portfolio|work|projects|case studies)$/.test(asked);
+      const asksAboutStudy = /\b(?:this project|this work|this case study|project budget|what was the budget)\b/.test(asked);
+      const topical = !reply.intent || CASE_TOPICS.has(reply.intent) || reply.intent.startsWith("project-");
+      let excerpts: string[] = [];
+      if (/^(?:tell me more|go on|continue|what else|more details|more)$/.test(asked) && remaining.length) {
+        excerpts = remaining;
+      } else if (!namesAnotherProject && !navigation && topical) {
+        const article = document.querySelector("#panel .paper-cs");
+        if (article) {
+          excerpts = caseStudyAnswer(article, text, activeTopic.label);
+          // The existing matcher recognizes these topics in the other chat
+          // languages too. The source passage itself is published in English.
+          if (!excerpts.length && reply.intent && CASE_SECTION_BY_INTENT[reply.intent]) {
+            excerpts = caseStudyAnswer(article, CASE_SECTION_BY_INTENT[reply.intent], activeTopic.label);
+          }
+        }
+      }
+
+      if (excerpts.length) {
+        const [first, ...rest] = excerpts;
+        caseFollowUp.current = rest;
+        reply = {
+          intent: `case-${activeTopic.slug}`,
+          bubbles: [first],
+          lang: "en",
+          context: { ...context, lang: reply.context.lang, offer: null, misses: 0 },
+        };
+      } else if (reply.lang !== "en" && !reply.intent) {
+        reply = respond(`${text} ${activeTopic.label}`, context, locale);
+      } else if (!reply.intent || (asksAboutStudy && (reply.intent === "rates" || reply.intent === "work"))) {
+        reply.bubbles = [`I don't have that detail in the ${activeTopic.label} case study. You can ask about my role, the tools, or the outcome.`];
+        reply.action = undefined;
+        reply.context = { ...reply.context, offer: null };
+      }
+    }
+    if (topic) {
+      const here = topic.slug;
+      reply = {
+        ...reply,
+        bubbles: reply.bubbles.filter(
+          (bubble) => typeof bubble === "string" || bubble.project !== here,
+        ),
+        context: reply.context.offer === `project-${here}-open`
+          ? { ...reply.context, offer: null }
+          : reply.context,
+      };
+    }
     conversation.current = reply.context;
     const lang = reply.lang === "en" ? undefined : reply.lang;
 
-    // Drop the keyboard on touch before a scroll or the contact modal, so the
+    // Drop the keyboard on touch before a scroll or the contact form, so the
     // scroll is not fought by it and the modal does not open under it.
     if (reply.action && !("open" in reply.action)) inputRef.current?.blur();
 
@@ -457,7 +419,7 @@ export default function HomeChat() {
       later(() => {
         addExtra(messages[index]);
         if (index + 1 < messages.length) {
-          later(() => deliver(index + 1), PAUSE_MS);
+          later(() => deliver(index + 1), REPLY_PAUSE_MS);
           return;
         }
         setTyping(false);
@@ -465,47 +427,23 @@ export default function HomeChat() {
         setStatus(`Usmaan: ${reply.bubbles.map((bubble) => spoken(bubble, locale)).join(" ")}`);
         const action = reply.action;
         if (action) later(() => run(action), COMMAND_DELAY_MS);
-      }, typingMs(messages[index]));
+      }, replyTypingMs(messages[index]));
     }
 
-    deliver(0);
-  }
-
-  /**
-   * The menu's language choice. A language holds the replies in it whatever
-   * the visitor types; "auto" goes back to following them. Either way the
-   * chat says so, in the language chosen.
-   */
-  function chooseLanguage(choice: LocaleCode | "auto") {
-    interrupt();
-    const pinned = choice !== "auto";
-    const lang = pinned ? choice : conversation.current.lang;
-    conversation.current = { ...conversation.current, lang, pinned };
-    setLanguage(choice);
-
-    try {
-      if (pinned) window.sessionStorage.setItem(LANGUAGE_KEY, choice);
-      else window.sessionStorage.removeItem(LANGUAGE_KEY);
-    } catch {
-      // Not remembered past this page; the choice still holds for now.
-    }
-    if (pinned) void loadReplies(choice);
-
-    const info = LOCALE_BY_CODE.get(lang);
-    const text = (pinned ? info?.switched : info?.auto) ?? "";
-    addExtra({ id: `reply-${nextId.current++}`, text, lang: lang === "en" ? undefined : lang });
-    setStatusLang(lang);
-    setStatus(`Usmaan: ${text}`);
+    if (messages.length > 0) deliver(0);
   }
 
   function run(command: ChatCommand) {
     if ("scroll" in command) {
-      // The URL stays at `/`: writing the hash would make the next load skip
-      // the hero.
+      // On the homepage the target is in the work panel, which scrolls to it.
+      // Anywhere else it is not on the page, so go to the homepage for it.
+      const target = document.getElementById(command.scroll);
+      if (!target) {
+        run({ open: "/" });
+        return;
+      }
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      document
-        .getElementById(command.scroll)
-        ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+      target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
       return;
     }
 
@@ -514,9 +452,18 @@ export default function HomeChat() {
       return;
     }
 
-    // A real navigation, like the nav's own links: the Rented prototype script
-    // mounts once per document load, so the routes are never client-side.
-    window.location.assign(command.open);
+    // References opens in a tab of its own, outside the shell. A tab opened
+    // this long after the click can be blocked; the reply then hands over a
+    // link to it instead.
+    if (command.open.startsWith("/references")) {
+      const tab = window.open(command.open, "_blank");
+      if (tab) tab.opener = null;
+      else addExtra({ id: `reply-${nextId.current++}`, text: "References", href: command.open });
+      return;
+    }
+
+    // Other pages open in the shell's panel.
+    router.push(command.open);
   }
 
   function react(id: string, reaction: Reaction) {
@@ -529,7 +476,7 @@ export default function HomeChat() {
     setOpenFor(null);
   }
 
-  const scripted = booted ? HERO_CHAT.slice(0, count) : HERO_CHAT;
+  const scripted = showIntro ? HERO_CHAT.slice(0, booted ? count : undefined) : [];
   const items: ThreadItem[] = [
     ...threadItems(scripted),
     ...extra.map((bubble) => ({ kind: "bubble" as const, bubble })),
@@ -537,173 +484,382 @@ export default function HomeChat() {
 
   return (
     <div className="home-chat">
-      <div
-        ref={cardRef}
-        className={`home-chat__card${extra.length > 0 ? " is-scrollable" : ""}${scrolled ? " is-scrolled" : ""}`}
-      >
-        <header
-          ref={headRef}
-          className="home-chat__head flex shrink-0 flex-col items-start gap-2.5 pt-6.25 pb-2.5 to-md:pt-3.75"
+      <div className="home-chat__datebar flex h-[100px] shrink-0 items-center py-[25px]">
+        <DateStamp />
+      </div>
+
+      <div className="home-chat__thread">
+        {/* A labelled section, not a live log: a log would read all nine
+          scripted bubbles out as they land. The status line below speaks for
+          the visitor's own turns instead. */}
+        <section
+          ref={scrollRef}
+          className={`home-chat__scroll${extra.length > 0 ? " is-scrollable" : ""}`}
+          aria-label="Messages from Usmaan"
         >
-          <div className="home-enter flex items-center gap-2.5 [--enter-delay:100ms]">
-            <span
-              className="relative shrink-0"
-              onPointerEnter={(event) => {
-                if (event.pointerType !== "touch") popConfetti();
-              }}
-              onPointerDown={(event) => {
-                if (event.pointerType === "touch") popConfetti();
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/hero/usmaan-avatar.jpg"
-                width={50}
-                height={50}
-                alt=""
-                className="home-chat__avatar bg-media block size-[50px] rounded-full border-[0.5px] border-[#b8b8b880] object-cover"
-              />
-              {hasHat && (
-                <>
-                  <PartyHat />
-                  <span
-                    ref={confettiRef}
-                    className="home-chat__confetti"
-                    aria-hidden="true"
-                  />
-                </>
-              )}
-            </span>
-            <h1 id="home-title" className="text-ink text-sm leading-[18px] font-normal">
-              Usmaan Razzaq
-            </h1>
-          </div>
-
-          <LiveStatus className="home-enter text-muted mb-3 flex items-center to-md:mb-1 gap-1.5 self-stretch text-xs leading-[1.5] font-light whitespace-nowrap [--enter-delay:180ms] to-sm:min-h-6 to-sm:flex-wrap to-sm:whitespace-normal" />
-        </header>
-
-        <div className="home-chat__thread">
-          {/* The finished script, laid out but never shown: it holds the thread
-            open at its final height, so the bubbles arriving above it move
-            nothing outside the thread and a short screen still fits them all. */}
-          <ol className="home-chat__list home-chat__ghost" aria-hidden="true">
-            {threadItems(HERO_CHAT).map((item) =>
+          <ol ref={listRef} className={`home-chat__list${booted ? "" : " is-booting"}`}>
+            {items.map((item) =>
               item.kind === "links" ? (
-                <li key={item.id} className="home-chat__row">
-                  <div className="home-chat__link" />
-                </li>
+                <ConnectLinks key={item.id} links={item.links} />
               ) : (
-                <li key={item.bubble.id} className="home-chat__row">
-                  <div className="home-chat__wrap">
-                    <div className={BUBBLE_RECEIVED}>
-                      <span>{item.bubble.text}</span>
-                    </div>
-                  </div>
-                </li>
+                <ChatBubble
+                  key={item.bubble.id}
+                  bubble={item.bubble}
+                  reaction={reactions[item.bubble.id]}
+                  open={openFor === item.bubble.id}
+                  onOpen={() => setOpenFor(item.bubble.id)}
+                  onClose={() => setOpenFor(null)}
+                  onReact={(reaction) => react(item.bubble.id, reaction)}
+                />
               ),
             )}
+
+            {typing && (
+              <li className="home-chat__row" aria-hidden="true">
+                <TypingIndicator />
+              </li>
+            )}
           </ol>
+        </section>
 
-          {/* A labelled section, not a live log: a log would read all nine
-            scripted bubbles out as they land. The status line below speaks for
-            the visitor's own turns instead. */}
-          <section
-            ref={scrollRef}
-            className={`home-chat__scroll${extra.length > 0 ? " is-scrollable" : ""}`}
-            aria-label="Messages from Usmaan"
-            onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}
-          >
-            <ol ref={listRef} className={`home-chat__list${booted ? "" : " is-booting"}`}>
-              {items.map((item) =>
-                item.kind === "links" ? (
-                  <ConnectLinks key={item.id} links={item.links} />
-                ) : (
-                  <ChatBubble
-                    key={item.bubble.id}
-                    bubble={item.bubble}
-                    reaction={reactions[item.bubble.id]}
-                    open={openFor === item.bubble.id}
-                    onOpen={() => setOpenFor(item.bubble.id)}
-                    onClose={() => setOpenFor(null)}
-                    onReact={(reaction) => react(item.bubble.id, reaction)}
-                  />
-                ),
-              )}
+        <p className="sr-only" role="status" aria-live="polite" lang={statusLang}>
+          {status}
+        </p>
 
-              {typing && (
-                <li className="home-chat__row" aria-hidden="true">
-                  <div className={`${BUBBLE_RECEIVED} home-chat__typing`}>
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                </li>
-              )}
-            </ol>
-          </section>
+        <noscript>
+          <style>{".home-chat__list.is-booting{visibility:visible;animation:none}"}</style>
+        </noscript>
+      </div>
 
-          <p className="sr-only" role="status" aria-live="polite" lang={statusLang}>
-            {status}
-          </p>
+      <div className="home-chat__bar home-enter flex shrink-0 justify-center py-[25px] [--enter-delay:260ms]">
+        <form
+          className="home-chat__composer home-chat__glass flex h-[50px] w-[min(600px,calc(100%-30px))] min-w-0 items-center justify-between gap-2 rounded-pill px-3"
+          onSubmit={handleSubmit}
+        >
+          <PromptChevron />
 
-          <noscript>
-            <style>{".home-chat__list.is-booting{visibility:visible;animation:none}"}</style>
-          </noscript>
-        </div>
-
-        <div data-chat-bar className="home-chat__bar home-enter relative flex shrink-0 items-start gap-[5px] [--enter-delay:260ms]">
-          <ChatMenu language={language} onLanguage={chooseLanguage} />
-
-          <form
-            className="home-chat__composer home-chat__glass flex h-11.25 min-w-0 flex-1 items-center justify-between gap-2 rounded-pill px-3"
-            onSubmit={handleSubmit}
-          >
-            <span className="relative flex min-w-0 flex-1">
-              <input
-                ref={inputRef}
-                type="text"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onFocus={() => {
-                  setFocused(true);
-                  prefetchPreferred();
-                }}
-                onBlur={() => setFocused(false)}
-                aria-label="Message Usmaan. Ask a question, or type portfolio, about, explorations, references, or contact."
-                dir="auto"
-                autoComplete="off"
-                autoCapitalize="off"
-                enterKeyHint="send"
-                maxLength={140}
-                className="text-ink min-w-0 flex-1 bg-transparent text-sm leading-[18px] font-normal outline-none"
-              />
-              {!draft && !focused && <TypedPlaceholder focused={focused} />}
-            </span>
+          {activeTopic && (
             <button
-              type="submit"
-              aria-label="Send"
-              className="bg-bubble-sent flex size-7.5 shrink-0 items-center justify-center rounded-pill text-white"
+              type="button"
+              className="home-chat__topic"
+              aria-label={`Stop asking about ${activeTopic.label}`}
+              onClick={() => {
+                setDismissed(topic);
+                inputRef.current?.focus();
+              }}
             >
               <svg
-                width="16"
-                height="16"
+                className="home-chat__topic-close"
+                width="14"
+                height="14"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
+                strokeWidth="1.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <path d="M12 5L12 19" />
-                <path d="M6 11L12 5L18 11" />
+                <path d="M18 6L6 18M6 6L18 18" />
               </svg>
+              <span className="home-chat__topic-label">{activeTopic.label}</span>
+              <span className="home-chat__topic-command" aria-hidden="true">
+                /{activeTopic.label.replace(/\s+/g, "-")}
+              </span>
             </button>
-          </form>
-        </div>
-      </div>
+          )}
 
-      <ScrollCue className="home-enter mt-10 [--enter-delay:340ms]" />
+          <span className="relative flex min-w-0 flex-1">
+            <input
+              ref={inputRef}
+              type="text"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onFocus={() => {
+                setFocused(true);
+                prefetchPreferred();
+              }}
+              onBlur={() => setFocused(false)}
+              aria-label={
+                activeTopic
+                  ? `Message Usmaan about ${activeTopic.label}.`
+                  : "Message Usmaan. Ask a question, or type portfolio, about, explorations, references, or contact."
+              }
+              dir="auto"
+              autoComplete="off"
+              autoCapitalize="off"
+              enterKeyHint="send"
+              maxLength={140}
+              className="text-ink min-w-0 flex-1 bg-transparent text-sm leading-[18px] font-normal outline-none"
+            />
+            {!draft && (
+              <span className="home-chat__placeholder-wide contents">
+                {activeTopic ? (
+                  <StaticPlaceholder text={activeTopic.placeholder} />
+                ) : (
+                  <TypedPlaceholder focused={focused} />
+                )}
+              </span>
+            )}
+            {!draft && (
+              <span className="home-chat__placeholder-narrow contents">
+                <StaticPlaceholder text={activeTopic && extra.length === 0 ? activeTopic.placeholder : "Ask a follow up"} />
+              </span>
+            )}
+          </span>
+          <button
+            type="submit"
+            aria-label="Send"
+            className="home-chat__send bg-bubble-sent text-send-icon flex size-7.5 shrink-0 items-center justify-center rounded-pill"
+          >
+            <ReturnKeyIcon />
+          </button>
+        </form>
+      </div>
     </div>
+  );
+}
+
+const TYPING_TEXT = "Usmaan's typing";
+const TYPING_LETTER_MS = 45;
+const TYPING_DOT_MS = 380;
+
+/**
+ * "Usmaan's typing..." under the thread while a reply is on its way, from the
+ * "Chat typing" frame. It types itself out a letter at a time, then its three
+ * dots fill and empty on a loop until the reply lands. It stays mounted
+ * across the bubbles of one reply, so it only types out once per reply. With
+ * reduced motion it simply reads in full.
+ */
+function TypingIndicator() {
+  const [shown, setShown] = useState(0);
+  const [dots, setDots] = useState(0);
+  // Only ever mounted in the browser: it shows once a reply is under way.
+  const [reduced] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+
+  useEffect(() => {
+    if (reduced) return;
+
+    let timer = 0;
+    let letters = 0;
+    let dot = 0;
+
+    function typeLetter() {
+      letters++;
+      setShown(letters);
+      timer = window.setTimeout(
+        letters < TYPING_TEXT.length ? typeLetter : cycleDots,
+        TYPING_LETTER_MS,
+      );
+    }
+
+    function cycleDots() {
+      dot = (dot % 3) + 1;
+      setDots(dot);
+      timer = window.setTimeout(cycleDots, dot === 3 ? TYPING_DOT_MS * 2 : TYPING_DOT_MS);
+    }
+
+    timer = window.setTimeout(typeLetter, TYPING_LETTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [reduced]);
+
+  const text = reduced ? `${TYPING_TEXT}...` : TYPING_TEXT.slice(0, shown) + ".".repeat(dots);
+
+  return <span className="home-chat__typing">{text || "\u00a0"}</span>;
+}
+
+/** A placeholder that holds still: a case study's prompt, or the sheet's. */
+function StaticPlaceholder({ text }: { text: string }) {
+  return (
+    <span
+      className="home-chat__placeholder text-placeholder pointer-events-none absolute inset-0 flex items-center text-sm leading-[18px] font-normal"
+      aria-hidden="true"
+    >
+      <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{text}</span>
+    </span>
+  );
+}
+
+/** The send button's return-key glyph. */
+export function ReturnKeyIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeMiterlimit="10"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 14L16 14C18.2091 14 20 12.2091 20 10L20 6" />
+      <path d="M8 18L4 14L8 10" />
+    </svg>
+  );
+}
+
+function CardArrow({ className }: { className: string }) {
+  return (
+    <svg
+      className={className}
+      width="18"
+      height="18"
+      viewBox="0 0 21.6 21.6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15.302 6.3L6.302 15.3" />
+      <path d="M8.102 6.3L15.302 6.3V13.5" />
+    </svg>
+  );
+}
+
+/**
+ * A reply's link to a project, from the "Mobile Chat Link" frame: the
+ * project's still, its name, and "Read case study" (or "View website" when it
+ * has no case study). A case study opens in the shell's panel; a live site
+ * opens in a new tab. The terminal theme drops the card for a lavender link
+ * with the arrow beside it (paper-home.css).
+ */
+function ProjectCard({
+  slug,
+  href,
+  pressHandlers,
+}: {
+  slug: NonNullable<ChatMessage["project"]>;
+  href: string;
+  pressHandlers: Record<string, unknown>;
+}) {
+  const project = PROJECT_BY_SLUG.get(slug);
+  if (!project) return null;
+  const external = /^https?:\/\//.test(href);
+  const action = external ? "View website" : "Read case study";
+
+  const content = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={project.thumb}
+        width={125}
+        height={72}
+        alt=""
+        loading="lazy"
+        className="home-chat__card-thumb"
+      />
+      <span className="home-chat__card-copy">
+        <span className="home-chat__card-title">{project.title}</span>
+        <span className="home-chat__card-action-row">
+          <span className="home-chat__card-action">{action}</span>
+          <CardArrow className="home-chat__card-arrow home-chat__card-arrow--inline" />
+        </span>
+      </span>
+      <CardArrow className="home-chat__card-arrow home-chat__card-arrow--end" />
+    </>
+  );
+
+  if (external) {
+    return (
+      <a
+        className="home-chat__card"
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${project.title}: ${action}`}
+        {...pressHandlers}
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <Link className="home-chat__card" href={href} aria-label={`${project.title}: ${action}`} {...pressHandlers}>
+      {content}
+    </Link>
+  );
+}
+
+/** The terminal theme's prompt: a chevron before the composer and each sent line. */
+function PromptChevron() {
+  return (
+    <svg
+      className="home-chat__prompt"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10 6L16 12L10 18" />
+    </svg>
+  );
+}
+
+/**
+ * The chat's top bar: today's date and the time in New York, where Usmaan
+ * is, kept to the minute. Rendered on the client only, since a prerendered
+ * page would otherwise carry the build's date.
+ */
+const NY_DATE = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+const NY_TIME = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+function subscribeToMinute(onChange: () => void) {
+  let timer = 0;
+  function arm() {
+    timer = window.setTimeout(() => {
+      onChange();
+      arm();
+    }, 60_000 - (Date.now() % 60_000));
+  }
+  arm();
+  return () => window.clearTimeout(timer);
+}
+
+function minuteSnapshot() {
+  return Math.floor(Date.now() / 60_000);
+}
+
+function DateStamp() {
+  const minute = useSyncExternalStore(subscribeToMinute, minuteSnapshot, () => 0);
+  const now = minute ? new Date(minute * 60_000) : null;
+
+  return (
+    <p
+      className="home-chat__stamp text-shell-ink flex min-h-[38px] items-center gap-2.5 p-2.5 text-sm leading-[1.28571]"
+      aria-label={now ? "Date and time in New York" : undefined}
+    >
+      {now && (
+        <>
+          <time dateTime={now.toISOString()}>{NY_DATE.format(now)}</time>
+          <span>{NY_TIME.format(now).replace(/\s/g, "")}</span>
+        </>
+      )}
+    </p>
   );
 }
 
@@ -726,15 +882,8 @@ function sharedPrefix(a: string, b: string) {
  * in full, as the server renders it, and stays there with reduced motion. The
  * field's own aria-label says the same, so this is hidden from assistive tech.
  */
-export function TypedPlaceholder({
-  focused,
-  phrases = CHAT_PLACEHOLDERS,
-}: {
-  focused: boolean;
-  /** The phrases to cycle; HomeChat's own by default. Key the component to swap them. */
-  phrases?: readonly string[];
-}) {
-  const [text, setText] = useState(phrases[0]);
+export function TypedPlaceholder({ focused }: { focused: boolean }) {
+  const [text, setText] = useState(CHAT_PLACEHOLDERS[0]);
   const [holding, setHolding] = useState(true);
   const [reduced, setReduced] = useState(false);
 
@@ -745,7 +894,7 @@ export function TypedPlaceholder({
     }
 
     let phrase = 0;
-    let length = phrases[0].length;
+    let length = CHAT_PLACEHOLDERS[0].length;
     let timer = 0;
     let next: (() => void) | null = null;
 
@@ -761,20 +910,20 @@ export function TypedPlaceholder({
 
     function erase() {
       setHolding(false);
-      const current = phrases[phrase];
-      const upcoming = phrases[(phrase + 1) % phrases.length];
+      const current = CHAT_PLACEHOLDERS[phrase];
+      const upcoming = CHAT_PLACEHOLDERS[(phrase + 1) % CHAT_PLACEHOLDERS.length];
       if (length > sharedPrefix(current, upcoming)) {
         length--;
         setText(current.slice(0, length));
         schedule(erase, DELETE_MS);
         return;
       }
-      phrase = (phrase + 1) % phrases.length;
+      phrase = (phrase + 1) % CHAT_PLACEHOLDERS.length;
       schedule(type, RETYPE_DELAY_MS);
     }
 
     function type() {
-      const current = phrases[phrase];
+      const current = CHAT_PLACEHOLDERS[phrase];
       length++;
       setText(current.slice(0, length));
       if (length < current.length) schedule(type, TYPE_MS + Math.random() * 40);
@@ -794,7 +943,7 @@ export function TypedPlaceholder({
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [phrases]);
+  }, []);
 
   // A phrase longer than the field keeps its start and trails off, as a native
   // placeholder does: the command word is the part that has to stay readable.
@@ -803,7 +952,7 @@ export function TypedPlaceholder({
   // remounts, while every retyped letter is a fresh mount and lights up again.
   return (
     <span
-      className="home-chat__placeholder pointer-events-none absolute inset-0 flex items-center text-sm leading-[18px] font-normal text-[#929292]"
+      className="home-chat__placeholder pointer-events-none absolute inset-0 flex items-center text-sm leading-[18px] font-normal text-placeholder"
       aria-hidden="true"
     >
       <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
@@ -817,274 +966,6 @@ export function TypedPlaceholder({
         )}
       </span>
     </span>
-  );
-}
-
-const MENU_ID = "home-chat-menu";
-const MENU = "home-chat__menu home-chat__glass";
-
-/** The site's routes, with the frame's 16px line icons (24px viewBox paths). */
-const MENU_ITEMS = [
-  {
-    label: "Home",
-    // The spec's document-top fragment, as the nav's own Home tab uses here.
-    href: "#top",
-    paths: [
-      "M5 9.5V20C5 20.552 5.448 21 6 21H18C18.552 21 19 20.552 19 20V9.5",
-      "M14 15H10V21H14V15Z",
-      "M3 11L12 3L21 11",
-    ],
-  },
-  {
-    label: "About",
-    href: "/about/",
-    paths: [
-      "M12 11C14.209 11 16 9.209 16 7C16 4.791 14.209 3 12 3C9.791 3 8 4.791 8 7C8 9.209 9.791 11 12 11Z",
-      "M19 21V19C19 16.791 17.209 15 15 15H9C6.791 15 5 16.791 5 19V21",
-    ],
-  },
-  {
-    label: "Explorations",
-    href: "/explorations/",
-    paths: [
-      "M12 18C11.172 18 10.5 18.871 10.5 19.944C10.5 21.333 12 23 12 23C12 23 13.5 21.333 13.5 19.944C13.5 18.871 12.828 18 12 18Z",
-      "M12 8H12.01",
-      "M10.5 14.5H13.5M10.5 14.5L8 17.5L5 12.5L8.839 11M10.5 14.5C10.045 13.931 9.279 12.648 8.839 11M13.5 14.5C14.167 13.667 15.5 11.3 15.5 8.5C15.5 5.7 13.167 3 12 2C10.833 3 8.5 5.7 8.5 8.5C8.5 9.389 8.634 10.234 8.839 11M13.5 14.5C13.955 13.931 14.721 12.648 15.161 11L19 12.5L16 17.5L13.5 14.5Z",
-    ],
-  },
-  {
-    label: "References",
-    href: "/references/",
-    // The microscope's tilted barrel is a rotated rect, not a path.
-    barrel: true,
-    paths: [
-      "M10.793 8C15.077 8.601 21.868 12.83 15.793 21",
-      "M6.292 16H10.293",
-      "M3.292 21H21.293",
-    ],
-  },
-  {
-    label: "Contact",
-    // ContactModal intercepts this link and opens over the page.
-    href: "/contact/",
-    paths: [
-      "M3 6C3 5.448 3.448 5 4 5H20C20.552 5 21 5.448 21 6V18C21 18.552 20.552 19 20 19H4C3.448 19 3 18.552 3 18V6Z",
-      "M4 6L12 13L20 6",
-    ],
-  },
-];
-
-function MenuIcon({ paths, barrel }: { paths: string[]; barrel?: boolean }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="shrink-0"
-      aria-hidden="true"
-    >
-      {barrel && (
-        <rect
-          x="7.234"
-          y="2.615"
-          width="4.727"
-          height="8.273"
-          rx="1"
-          transform="rotate(15 7.234 2.615)"
-        />
-      )}
-      {paths.map((d) => (
-        <path key={d} d={d} />
-      ))}
-    </svg>
-  );
-}
-
-const LANGUAGE_ICON = [
-  "M21 12C21 16.971 16.971 21 12 21C7.029 21 3 16.971 3 12C3 7.029 7.029 3 12 3C16.971 3 21 7.029 21 12Z",
-  "M3 12H21",
-  "M12 3C14.5 5.7 15.8 8.7 15.8 12C15.8 15.3 14.5 18.3 12 21C9.5 18.3 8.2 15.3 8.2 12C8.2 8.7 9.5 5.7 12 3Z",
-];
-const BACK_ICON = ["M15 6L9 12L15 18"];
-const CHECK_ICON = ["M5 12.5L10 17.5L19 7"];
-
-/**
- * The button beside the composer and the menu it opens: the site's routes in a
- * frosted card that rises from the button, for the stretch of the homepage
- * where the nav itself is out of the way. The links are plain anchors, like
- * the nav's, so every route is a real document load.
- *
- * Under the links, "Language" turns the card over to the chat's languages:
- * "Auto" follows whatever the visitor writes in; a language holds the replies
- * in it. Each name is written in its own language and tagged with it, so a
- * screen reader says "Deutsch" in German.
- */
-function ChatMenu({
-  language,
-  onLanguage,
-}: {
-  language: LocaleCode | "auto";
-  onLanguage: (choice: LocaleCode | "auto") => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [view, setView] = useState<"links" | "languages">("links");
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const languageRef = useRef<HTMLButtonElement>(null);
-  // Set when Back brings the links round again, so focus lands on the row it
-  // left from rather than the first link.
-  const returning = useRef(false);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const menu = menuRef.current;
-    if (view === "languages") {
-      menu?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
-    } else if (returning.current) {
-      returning.current = false;
-      languageRef.current?.focus();
-    } else {
-      menu?.querySelector<HTMLAnchorElement>("a")?.focus();
-    }
-  }, [open, view]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function onPointerDown(event: globalThis.PointerEvent) {
-      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
-
-  function handleMenuKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-
-    const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("a, button"));
-    const index = items.indexOf(document.activeElement as HTMLElement);
-    const step = event.key === "ArrowDown" ? 1 : -1;
-    event.preventDefault();
-    items[(index + step + items.length) % items.length]?.focus();
-  }
-
-  function close() {
-    setOpen(false);
-    buttonRef.current?.focus();
-  }
-
-  function back() {
-    returning.current = true;
-    setView("links");
-  }
-
-  const current = language === "auto" ? null : LOCALE_BY_CODE.get(language);
-
-  return (
-    <div
-      ref={wrapRef}
-      className="relative shrink-0"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || !open) return;
-        if (view === "languages") back();
-        else close();
-      }}
-      onBlur={(event) => {
-        const next = event.relatedTarget;
-        if (open && next instanceof Node && !event.currentTarget.contains(next)) setOpen(false);
-      }}
-    >
-      <button
-        ref={buttonRef}
-        type="button"
-        className="home-chat__menu-button home-chat__glass text-ink flex size-11.25 items-center justify-center rounded-pill"
-        aria-label={open ? "Close menu" : "Open menu"}
-        aria-expanded={open}
-        aria-controls={MENU_ID}
-        onClick={() => {
-          if (!open) setView("links");
-          setOpen(!open);
-        }}
-      >
-        <MenuIcon paths={MENU_ITEMS[0].paths} />
-      </button>
-
-      {/* Always mounted, so closing can be played as well as opening. Closed,
-          it is visibility:hidden, which also takes it out of the tab order and
-          the accessibility tree. */}
-      <div
-        ref={menuRef}
-        id={MENU_ID}
-        className={open ? `${MENU} is-open` : MENU}
-        onKeyDown={handleMenuKeyDown}
-      >
-        {view === "links" ? (
-          <>
-            <nav className="home-chat__menu-group" aria-label="Site">
-              {MENU_ITEMS.map((item) => (
-                <a key={item.label} href={item.href} onClick={() => setOpen(false)}>
-                  <MenuIcon paths={item.paths} barrel={"barrel" in item} />
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-            <button
-              ref={languageRef}
-              type="button"
-              className="home-chat__menu-row home-chat__menu-language"
-              onClick={() => setView("languages")}
-            >
-              <MenuIcon paths={LANGUAGE_ICON} />
-              Language
-              <span className="home-chat__menu-value" lang={current?.code} dir={current?.dir}>
-                {current?.name ?? "Auto"}
-              </span>
-            </button>
-          </>
-        ) : (
-          <div className="home-chat__menu-group" role="group" aria-label="Chat language">
-            <button type="button" className="home-chat__menu-row" onClick={back}>
-              <MenuIcon paths={BACK_ICON} />
-              Back
-            </button>
-            {(["auto", ...LOCALES.map((locale) => locale.code)] as const).map((code, index) => {
-              const info = code === "auto" ? null : LOCALE_BY_CODE.get(code);
-              const chosen = language === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  className="home-chat__menu-row"
-                  style={{ "--i": index + 1 } as CSSProperties}
-                  aria-pressed={chosen}
-                  onClick={() => {
-                    onLanguage(code);
-                    close();
-                  }}
-                >
-                  <span className="home-chat__menu-check" aria-hidden="true">
-                    {chosen && <MenuIcon paths={CHECK_ICON} />}
-                  </span>
-                  <span lang={info?.code} dir={info?.dir}>
-                    {info?.name ?? "Auto"}
-                  </span>
-                  {code === "auto" && (
-                    <span className="home-chat__menu-value">Matches what you write</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -1157,7 +1038,7 @@ function ConnectLinks({ links }: { links: ChatMessage[] }) {
  * to stay the link). A double click with a mouse hearts a text bubble, as it
  * does in Messages.
  */
-export function ChatBubble({
+function ChatBubble({
   bubble,
   reaction,
   open,
@@ -1308,7 +1189,9 @@ export function ChatBubble({
           if (open && next instanceof Node && !event.currentTarget.contains(next)) onClose();
         }}
       >
-        {bubble.href ? (
+        {bubble.project && bubble.href ? (
+          <ProjectCard slug={bubble.project} href={bubble.href} pressHandlers={pressHandlers} />
+        ) : bubble.href ? (
           <a
             href={bubble.href}
             target="_blank"
@@ -1335,6 +1218,7 @@ export function ChatBubble({
             }}
             {...pressHandlers}
           >
+            {sent && <PromptChevron />}
             {sent && <span className="sr-only">You: </span>}
             {content}
           </p>

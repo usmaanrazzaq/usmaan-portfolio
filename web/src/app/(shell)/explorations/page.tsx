@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { SHARE_OPEN_GRAPH, SHARE_TWITTER } from "@/lib/share";
-import HomeShell from "@/components/HomeShell";
 import ExplorationsContent from "@/components/ExplorationsContent";
 
 // The Explorations-only layout. Everything else — chrome, type, tokens — is
@@ -29,8 +28,8 @@ export const metadata: Metadata = {
 
 export default function Explorations() {
   return (
-    <HomeShell className="paper-projects" labelledBy="explorations-title" current="explorations">
+    <section className="paper-projects" aria-labelledby="explorations-title">
       <ExplorationsContent />
-    </HomeShell>
+    </section>
   );
 }

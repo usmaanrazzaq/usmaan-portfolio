@@ -11,15 +11,9 @@ import {
   initChartScrollTriggers,
   initMetricUnderlineScrollTriggers,
 } from "@/lib/rented/charts";
+import { scrollTriggersFollowPanel } from "@/lib/panelScroll";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
-
-const DIRECTORY = [
-  { id: "overview-heading", label: "Overview" },
-  { id: "outcome-heading", label: "Outcome" },
-  { id: "merchandise-heading", label: "Merchandise" },
-  { id: "studio-heading", label: "Design Studio" },
-];
 
 export default function OtrsCaseStudy() {
   const rootRef = useRef<HTMLElement>(null);
@@ -28,6 +22,7 @@ export default function OtrsCaseStudy() {
   useGSAP(
     () => {
       if (!rootRef.current) return;
+      scrollTriggersFollowPanel(rootRef.current);
       initChartScrollTriggers(rootRef.current);
       initMetricUnderlineScrollTriggers(rootRef.current);
       initGlobeReachScrollTriggers(rootRef.current);
@@ -42,7 +37,7 @@ export default function OtrsCaseStudy() {
 
   return (
     <>
-      <PaperCsChrome className="paper-cs--otrs" ref={rootRef} directory={DIRECTORY}>
+      <PaperCsChrome className="paper-cs--otrs" ref={rootRef}>
         <header className="paper-cs__header">
           <h1 id="cs-title">On The Run Studio</h1>
 

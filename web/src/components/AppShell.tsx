@@ -1,0 +1,548 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import ContactView from "@/components/ContactView";
+import HomeChat, { ReturnKeyIcon, TypedPlaceholder, type ChatTopic } from "@/components/HomeChat";
+import ShellAvatar from "@/components/ShellAvatar";
+import AppearanceToggles from "@/components/ThemeToggle";
+import { trackDrawer } from "@/lib/mobileDrawer";
+import { projects } from "@/data/projects";
+import { CHAT_INTRO_DONE_EVENT, CONTACT_OPEN_EVENT } from "@/lib/shellEvents";
+
+/** Which sidebar link reads as the current page; case studies have none. */
+type NavTab = "home" | "about" | "explorations" | "contact";
+
+const ICON = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
+
+const LINKS: {
+  id: NavTab | "references";
+  label: string;
+  href: string;
+  icon: ReactNode;
+}[] = [
+  {
+    id: "home",
+    label: "Home",
+    href: "/",
+    icon: (
+      <svg {...ICON}>
+        <path d="M5 9.5V20C5 20.552 5.448 21 6 21H18C18.552 21 19 20.552 19 20V9.5" />
+        <path d="M14 15H10V21H14V15Z" />
+        <path d="M3 11L12 3L21 11" />
+      </svg>
+    ),
+  },
+  {
+    id: "about",
+    label: "About",
+    href: "/about/",
+    icon: (
+      <svg {...ICON}>
+        <path d="M12 11C14.209 11 16 9.209 16 7C16 4.791 14.209 3 12 3C9.791 3 8 4.791 8 7C8 9.209 9.791 11 12 11Z" />
+        <path d="M19 21V19C19 16.791 17.209 15 15 15H9C6.791 15 5 16.791 5 19V21" />
+      </svg>
+    ),
+  },
+  {
+    id: "explorations",
+    label: "Explorations",
+    href: "/explorations/",
+    icon: (
+      <svg {...ICON}>
+        <path d="M12 18C11.172 18 10.5 18.871 10.5 19.944C10.5 21.333 12 23 12 23C12 23 13.5 21.333 13.5 19.944C13.5 18.871 12.828 18 12 18Z" />
+        <path d="M12 8H12.01" />
+        <path d="M10.5 14.5H13.5M10.5 14.5L8 17.5L5 12.5L8.839 11M10.5 14.5C10.045 13.931 9.279 12.648 8.839 11M13.5 14.5C14.167 13.667 15.5 11.3 15.5 8.5C15.5 5.7 13.167 3 12 2C10.833 3 8.5 5.7 8.5 8.5C8.5 9.389 8.634 10.234 8.839 11M13.5 14.5C13.955 13.931 14.721 12.648 15.161 11L19 12.5L16 17.5L13.5 14.5Z" />
+      </svg>
+    ),
+  },
+  {
+    id: "references",
+    label: "References",
+    href: "/references/",
+    icon: (
+      <svg {...ICON}>
+        <rect x="7.234" y="2.615" width="4.727" height="8.273" rx="1" transform="rotate(15 7.234 2.615)" />
+        <path d="M10.793 8C15.077 8.601 21.868 12.83 15.793 21" />
+        <path d="M6.292 16H10.293" />
+        <path d="M3.292 21H21.293" />
+      </svg>
+    ),
+  },
+  {
+    id: "contact",
+    label: "Contact",
+    href: "/contact/",
+    icon: (
+      <svg {...ICON}>
+        <path d="M3 6C3 5.448 3.448 5 4 5H20C20.552 5 21 5.448 21 6V18C21 18.552 20.552 19 20 19H4C3.448 19 3 18.552 3 18V6Z" />
+        <path d="M4 6L12 13L20 6" />
+      </svg>
+    ),
+  },
+];
+
+/** "/about/" and "/about" are the same page. */
+function normalize(path: string) {
+  return path.length > 1 ? path.replace(/\/+$/, "") : path;
+}
+
+function currentTab(path: string): NavTab | null {
+  if (path === "/") return "home";
+  if (path === "/about") return "about";
+  if (path === "/explorations") return "explorations";
+  if (path === "/contact") return "contact";
+  return null;
+}
+
+/** On a case study, the project the chat is about. */
+function topicFor(path: string): ChatTopic | undefined {
+  const project = projects.find(({ caseHref }) => caseHref && normalize(caseHref) === path);
+  if (!project) return undefined;
+  return {
+    slug: project.slug,
+    label: project.title,
+    placeholder: `Ask about ${project.shortName ?? project.title}`,
+  };
+}
+
+/** The phone layout's docked composer prompts for what the page is about. */
+function dockPlaceholder(path: string, topic: ChatTopic | undefined) {
+  if (topic) return topic.placeholder;
+  if (path === "/about") return "Ask about my background";
+  return "Ask me about my work";
+}
+
+/** The width below which the shell is the phone layout (app-shell.css). */
+const PHONE_QUERY = "(max-width: 1023px)";
+
+function isPhone() {
+  return window.matchMedia(PHONE_QUERY).matches;
+}
+
+type Sheet = "chat" | "contact" | null;
+
+const LINK = "app-shell__link";
+
+function CloseIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6L6 18M6 6L18 18" />
+    </svg>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeMiterlimit="10"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 3H4C3.44772 3 3 3.44772 3 4V20C3 20.5523 3.44772 21 4 21H20C20.5523 21 21 20.5523 21 20V4C21 3.44772 20.5523 3 20 3Z" />
+      <path d="M15 3V21" />
+    </svg>
+  );
+}
+
+/**
+ * The frame every page but References shares.
+ *
+ * Desktop, from the "Main - Homepage" and "Contact" frames: one card holding
+ * the sidebar (portrait and name, the site links right under it, the
+ * appearance toggles at its foot), the chat, and the panel on the right, which
+ * is the only part that changes from route to route — the work list, a case
+ * study, About, Explorations, or the contact form.
+ *
+ * Phones and tablets, from the "Mobile" frames: the panel is the page, under a
+ * top bar with the portrait, name and a menu button, and over a composer
+ * docked to the foot of the screen. The sidebar becomes a menu that slides in
+ * from the right; sending from the docked composer slides the chat up as a
+ * sheet; Contact slides the contact form up as a sheet of its own.
+ *
+ * It is rendered by the (shell) route group's layout, so it stays mounted
+ * while the visitor moves between pages with client-side navigation: each case
+ * study starts its own conversation, and only the homepage plays the intro. References opens in a tab of its own, outside the
+ * shell.
+ */
+export default function AppShell({ children }: { children: ReactNode }) {
+  const path = normalize(usePathname());
+  const router = useRouter();
+  const current = currentTab(path);
+  const topic = useMemo(() => topicFor(path), [path]);
+  const panelRef = useRef<HTMLElement>(null);
+  // Set while the chat sheet is up on its own, for the intro on first load;
+  // anything the visitor does in it keeps it open.
+  const introSheet = useRef(false);
+  const landingPath = useRef(path);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
+
+  const shellRef = useRef<HTMLDivElement>(null);
+  const sideRef = useRef<HTMLElement>(null);
+  const topbarRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeMenuRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const mobile = window.matchMedia(PHONE_QUERY);
+    let stopTracking: (() => void) | undefined;
+    function sync() {
+      stopTracking?.();
+      if (!mobile.matches) {
+        setMenuOpen(false);
+        return;
+      }
+      if (sheet || !shellRef.current || !sideRef.current || !topbarRef.current) return;
+      stopTracking = trackDrawer(shellRef.current, sideRef.current, topbarRef.current, menuOpen, nextOpen => {
+        if (nextOpen) flushSync(() => setMenuOpen(true));
+        else if (menuOpen) dismissMenu();
+      });
+    }
+    sync();
+    mobile.addEventListener("change", sync);
+    return () => {
+      stopTracking?.();
+      mobile.removeEventListener("change", sync);
+    };
+  }, [menuOpen, sheet, path]);
+
+  useEffect(() => {
+    if (menuOpen) closeMenuRef.current?.focus({ preventScroll: true });
+  }, [menuOpen]);
+
+  function dismissMenu() {
+    flushSync(() => setMenuOpen(false));
+    menuButtonRef.current?.focus({ preventScroll: true });
+  }
+
+  // A new page closes whatever was open over the last one and starts at the
+  // top, unless it was asked for a spot.
+  const [shownPath, setShownPath] = useState(path);
+  if (shownPath !== path) {
+    setShownPath(path);
+    setMenuOpen(false);
+    setSheet(null);
+  }
+
+  useEffect(() => {
+    if (window.location.hash) return;
+    panelRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [path]);
+
+  // The page behind an open menu or sheet holds still, and Escape closes it.
+  const covered = menuOpen || sheet !== null;
+  useEffect(() => {
+    if (!covered) return;
+    const root = document.documentElement;
+    root.classList.add("is-shell-covered");
+
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (menuOpen) dismissMenu();
+      setSheet(null);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      root.classList.remove("is-shell-covered");
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [covered, menuOpen]);
+
+  // Contact from the chat: the panel on desktop, the sheet on phones.
+  useEffect(() => {
+    function onContact() {
+      if (isPhone()) {
+        setMenuOpen(false);
+        setSheet("contact");
+      } else {
+        router.push("/contact/");
+      }
+    }
+    window.addEventListener(CONTACT_OPEN_EVENT, onContact);
+    return () => window.removeEventListener(CONTACT_OPEN_EVENT, onContact);
+  }, [router]);
+
+  // Phones: the chat comes up on its own for the introduction on a fresh
+  // load, then slides away a beat after its last bubble lands. From then on
+  // it only opens when the visitor taps the docked composer.
+  useEffect(() => {
+    if (!isPhone() || landingPath.current !== "/") return;
+    const seenKey = "chat-intro-seen";
+    try {
+      if (window.sessionStorage.getItem(seenKey)) return;
+    } catch {
+      // The shell still keeps the intro to one showing during navigation.
+    }
+    introSheet.current = true;
+    // After the first paint, so the sheet is seen sliding up over the page.
+    const raise = window.requestAnimationFrame(() => {
+      if (!introSheet.current) return;
+      setSheet("chat");
+      try {
+        window.sessionStorage.setItem(seenKey, "1");
+      } catch {
+        // Storage may be unavailable in an embedded browser.
+      }
+    });
+
+    let closeTimer = 0;
+    function onIntroDone() {
+      if (!introSheet.current) return;
+      closeTimer = window.setTimeout(() => {
+        if (!introSheet.current) return;
+        introSheet.current = false;
+        setSheet((open) => (open === "chat" ? null : open));
+      }, 1600);
+    }
+    window.addEventListener(CHAT_INTRO_DONE_EVENT, onIntroDone);
+    return () => {
+      window.removeEventListener(CHAT_INTRO_DONE_EVENT, onIntroDone);
+      window.cancelAnimationFrame(raise);
+      window.clearTimeout(closeTimer);
+    };
+  }, []);
+
+  /**
+   * Taps on the docked composer open the chat sheet and move straight into its
+   * field. The sheet is committed synchronously so the field is focusable
+   * inside the tap itself, which is what lets a phone raise the keyboard.
+   */
+  function openChat() {
+    introSheet.current = false;
+    flushSync(() => {
+      setMenuOpen(false);
+      setSheet("chat");
+    });
+    document
+      .querySelector<HTMLInputElement>(".app-shell__chat .home-chat__composer input")
+      ?.focus({ preventScroll: true });
+  }
+
+  return (
+    <div
+      ref={shellRef}
+      className={`app-shell paper-home${menuOpen ? " is-menu-open" : ""}${sheet ? ` is-${sheet}-open` : ""}`}
+    >
+      <header ref={topbarRef} className="app-shell__topbar" inert={menuOpen}>
+        <ShellAvatar compact />
+        <button
+          type="button"
+          ref={menuButtonRef}
+          className="app-shell__menu-button"
+          aria-label="Open menu"
+          aria-expanded={menuOpen}
+          aria-controls="site-menu"
+          onClick={() => {
+            setSheet(null);
+            setMenuOpen(true);
+          }}
+        >
+          <MenuIcon />
+        </button>
+      </header>
+
+      <div className="app-shell__card">
+        <aside ref={sideRef} id="site-menu" className="app-shell__side">
+          <div className="app-shell__side-head flex h-[100px] w-full shrink-0 flex-col justify-center p-[15px]">
+            <ShellAvatar />
+          </div>
+          <button
+            ref={closeMenuRef}
+            className="app-shell__drawer-close app-shell__menu-button"
+            type="button"
+            aria-label="Close menu"
+            onClick={dismissMenu}
+          >
+            <CloseIcon />
+          </button>
+
+          <nav className="app-shell__nav" aria-label="Portfolio sections">
+            {LINKS.map((link) => {
+              const content = (
+                <>
+                  {link.icon}
+                  {link.label}
+                </>
+              );
+
+              if (link.id === "references") {
+                return (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    className={LINK}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {content}
+                  </a>
+                );
+              }
+
+              return (
+                <Link
+                  key={link.id}
+                  href={link.href}
+                  className={LINK}
+                  aria-current={link.id === current ? "page" : undefined}
+                  onClick={(event) => {
+                    // Phones keep the page and slide the form up over it.
+                    if (link.id === "contact" && isPhone()) {
+                      event.preventDefault();
+                      setMenuOpen(false);
+                      setSheet("contact");
+                      return;
+                    }
+                    setMenuOpen(false);
+                  }}
+                >
+                  {content}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <AppearanceToggles />
+        </aside>
+
+        <section
+          className="app-shell__chat"
+          aria-label="Chat with Usmaan"
+          onPointerDown={() => {
+            introSheet.current = false;
+          }}
+          onFocus={() => {
+            introSheet.current = false;
+          }}
+        >
+          <div className="app-shell__sheet-head">
+            <div className="flex items-center gap-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/hero/usmaan-avatar.jpg"
+                width={32}
+                height={32}
+                alt=""
+                className="home-chat__avatar bg-media border-avatar-edge block size-8 rounded-full border-[0.5px] object-cover"
+              />
+              <p className="text-shell-ink text-base">Chat with Usmaan</p>
+            </div>
+            <button
+              type="button"
+              className="app-shell__sheet-close"
+              aria-label="Close chat"
+              onClick={() => setSheet(null)}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <HomeChat
+            key={topic?.slug ?? (current === "home" ? "home" : "general")}
+            topic={topic}
+            showIntro={current === "home"}
+          />
+        </section>
+
+        <main inert={menuOpen} id="panel" ref={panelRef} className="app-shell__panel">
+          {children}
+        </main>
+      </div>
+
+      <div className="app-shell__dock" inert={menuOpen}>
+        <button
+          type="button"
+          className="app-shell__dock-field home-chat__composer"
+          aria-label={`Message Usmaan: ${dockPlaceholder(path, topic)}`}
+          aria-haspopup="dialog"
+          onClick={openChat}
+        >
+          <svg
+            className="home-chat__prompt"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M10 6L16 12L10 18" />
+          </svg>
+          <span className="app-shell__dock-text">
+            {path === "/" ? (
+              <TypedPlaceholder focused={false} />
+            ) : (
+              <span className="app-shell__dock-static">{dockPlaceholder(path, topic)}</span>
+            )}
+          </span>
+          <span
+            className="home-chat__send bg-bubble-sent text-send-icon flex size-7.5 shrink-0 items-center justify-center rounded-pill"
+            aria-hidden="true"
+          >
+            <ReturnKeyIcon />
+          </span>
+        </button>
+      </div>
+
+      <div className="app-shell__drawer-shade" aria-hidden="true" onClick={dismissMenu} />
+
+      <div
+        className="app-shell__scrim"
+        aria-hidden="true"
+        onClick={() => {
+          setMenuOpen(false);
+          setSheet(null);
+        }}
+      />
+
+      <div className="app-shell__contact-sheet" role="dialog" aria-label="Contact">
+        <div className="app-shell__sheet-head is-end">
+          <button
+            type="button"
+            className="app-shell__sheet-close"
+            aria-label="Close contact form"
+            onClick={() => setSheet(null)}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="app-shell__sheet-body">
+          <ContactView headingId="contact-sheet-title" />
+        </div>
+      </div>
+    </div>
+  );
+}

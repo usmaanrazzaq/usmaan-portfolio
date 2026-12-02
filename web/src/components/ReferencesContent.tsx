@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * The References page body, from the Paper "Main" frame. The chrome comes from
- * HomeShell, so this is the intro, the image grid, and its lightbox.
+ * The References page body, from the Paper "Main" frame. It opens in a tab of
+ * its own, outside the app shell and with no nav; the page around this is a
+ * plain frame, so this is the intro, the image grid, and its lightbox.
  *
  * The images arrive newest first (the Are.na channels, merged by connection
  * date). They are dealt into four staggered columns, as laid out in Paper:

@@ -1,18 +1,25 @@
 /*
- * Explorations page — from Paper "Projects" artboard.
+ * Explorations page — from the "Explorations" frame's panel.
  *
  * Ported from playground/playground.css in the static site at the repo root.
- * The container rules are gone: HomeShell's Tailwind already supplies the same
- * width, gutters, padding, type, and colors. Every rule left is scoped to
+ * AppShell supplies the panel, type, and colors. Every rule left is scoped to
  * .paper-projects, so the homepage, About, and the case studies are untouched.
  */
 
 .paper-projects__list {
-  width: min(100%, 722px);
-  margin: 40px auto 0;
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 20px;
+  padding: 35px 15px;
+}
+
+.paper-projects__heading {
+  margin: 0;
+  padding-block: 7px;
+  color: var(--home-ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.28571;
 }
 
 .paper-projects__item {
@@ -90,21 +97,4 @@
 
 html[data-theme="dark"] .paper-projects__media {
   background: #1c1c1c;
-}
-
-@media (max-width: 768px) {
-  .paper-projects__list {
-    margin-top: 28px;
-    gap: 32px;
-  }
-
-  .paper-projects__media {
-    border-radius: var(--radius-media);
-  }
-
-  .paper-projects__meta {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
-  }
 }

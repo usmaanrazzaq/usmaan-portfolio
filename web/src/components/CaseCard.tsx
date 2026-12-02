@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { MEDIA_HEIGHT, MEDIA_WIDTH, type Project } from "@/data/projects";
 
@@ -44,17 +45,27 @@ function ProjectLink({
   ariaLabel?: string;
   children: ReactNode;
 } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "className" | "aria-label" | "children">) {
-  const external = isExternalHref(href);
+  // Outside sites open in a new tab; case studies open in the shell's panel,
+  // client-side, so the chat beside it stays as it is.
+  if (isExternalHref(href)) {
+    return (
+      <a
+        className={className}
+        href={href}
+        aria-label={ariaLabel}
+        target="_blank"
+        rel="noopener noreferrer"
+        {...rest}
+      >
+        {children}
+      </a>
+    );
+  }
+
   return (
-    <a
-      className={className}
-      href={href}
-      aria-label={ariaLabel}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      {...rest}
-    >
+    <Link className={className} href={href} aria-label={ariaLabel} {...rest}>
       {children}
-    </a>
+    </Link>
   );
 }
 
@@ -157,66 +168,76 @@ function TitleLink({ href, children }: { href?: string; children: ReactNode }) {
   );
 }
 
+/** The terminal theme's prompt chevron, which leads each button there. */
+function PromptIcon() {
+  return (
+    <svg
+      className="paper-home__cta-prompt"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10 6L16 12L10 18" />
+    </svg>
+  );
+}
+
 /**
- * One work in the homepage's work section: a full-viewport slide from the "New
- * Work Section" Wonder frame, media on top and copy beneath, sized so both fit
- * above the docked chat. WorkSection tracks which slide is in view by its
- * `data-work-slide` id; `data-work` keeps the media washes in paper-home.css.
+ * One project in the work panel, from the "Main - Homepage" frames: the
+ * display on top, then the title and dates, the headline, the description,
+ * and the buttons.
  */
 export default function CaseCard({ project }: { project: Project }) {
   const href = projectHref(project);
 
   return (
-    <article
-      id={`work-${project.slug}`}
-      className="paper-home__case work-slide"
-      data-work={project.slug}
-      data-work-slide={project.slug}
-      aria-labelledby={`work-${project.slug}-title`}
-    >
-      <div className="work-slide__body">
-        <CaseMedia project={project} />
+    <article className="paper-home__case flex flex-col gap-2.5 to-shell:gap-[15px]" data-work={project.slug}>
+      <CaseMedia project={project} />
 
-        <div className="work-slide__copy flex flex-col items-start gap-2.5">
-          <div className="flex w-full items-baseline justify-between gap-4">
-            <h2
-              id={`work-${project.slug}-title`}
-              className="text-ink min-w-0 text-lg leading-[1.4] font-medium"
-            >
-              <TitleLink href={href}>{project.title}</TitleLink>
-            </h2>
-            <p className="text-muted shrink-0 text-sm leading-[1.4] font-normal whitespace-nowrap">
-              {project.date}
-            </p>
-          </div>
-
-          <h3 className="text-ink text-lg leading-[1.4] font-medium to-md:text-base">
-            <TitleLink href={href}>{project.headline}</TitleLink>
-          </h3>
-
-          <p className="text-ink max-w-full text-sm leading-[1.55] font-normal">
-            {project.description}
+      <div className="flex w-full flex-col items-start gap-2.5 px-[5px]">
+        <div className="flex w-full items-baseline justify-between gap-4">
+          <h2 className="text-ink min-w-0 text-lg leading-[1.4] font-medium to-shell:text-base">
+            <TitleLink href={href}>{project.title}</TitleLink>
+          </h2>
+          <p className="text-muted shrink-0 text-sm leading-[1.4] font-normal whitespace-nowrap to-shell:text-xs">
+            {project.date}
           </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {project.caseHref && (
-              <a className="paper-home__cta" href={project.caseHref}>
-                Read Case Study
-                <ArrowIcon />
-              </a>
-            )}
-            {project.siteHref && (
-              <a
-                className="paper-home__cta"
-                href={project.siteHref}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View Website
-                <ArrowIcon />
-              </a>
-            )}
-          </div>
+        <h3 className="text-ink text-base leading-[1.4] font-medium to-shell:text-sm">
+          <TitleLink href={href}>{project.headline}</TitleLink>
+        </h3>
+
+        <p className="text-ink max-w-full text-sm leading-[1.55] font-normal to-shell:text-xs">
+          {project.description}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {project.caseHref && (
+            <Link className="paper-home__cta" href={project.caseHref}>
+              <PromptIcon />
+              Read Case Study
+              <ArrowIcon />
+            </Link>
+          )}
+          {project.siteHref && (
+            <a
+              className="paper-home__cta"
+              href={project.siteHref}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <PromptIcon />
+              View Website
+              <ArrowIcon />
+            </a>
+          )}
         </div>
       </div>
     </article>

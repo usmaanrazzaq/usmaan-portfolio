@@ -1,0 +1,226 @@
+/*
+ * —— Contact view ——
+ *
+ * The "Contact" frames: the pitch over a 550px form of soft grey pill fields
+ * and a full-width submit pill, centred down the app shell's work panel on
+ * desktop and inside the contact sheet on phones (app-shell.css). The terminal
+ * theme writes the fields as prompt lines on the darker band and the button
+ * as a "Send" link.
+ */
+.contact-view {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 33px;
+  min-height: 100%;
+  padding: 35px 30px;
+  color: var(--home-ink);
+}
+
+.contact-view__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.contact-view__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.28571;
+}
+
+.contact-view__lede {
+  max-width: 350px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.28571;
+}
+
+.contact-view__form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: min(100%, 550px);
+  padding-block: 10px;
+}
+
+.contact-view__honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.contact-view__field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 10px 15px;
+  border-radius: 25px;
+  background: var(--home-field);
+  cursor: text;
+}
+
+.contact-view__field--message {
+  align-items: flex-start;
+  min-height: 113px;
+  padding-block: 20px;
+}
+
+.contact-view__field input,
+.contact-view__field textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--home-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.28571;
+  outline: none;
+}
+
+.contact-view__field textarea {
+  min-height: 73px;
+  resize: none;
+}
+
+.contact-view__field input::placeholder,
+.contact-view__field textarea::placeholder {
+  color: var(--cm-placeholder);
+  opacity: 1;
+}
+
+.contact-view__field:focus-within {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 2px;
+}
+
+.contact-view__prompt,
+.contact-view__send-label,
+.contact-view__send-arrow {
+  display: none;
+}
+
+.contact-view__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--home-submit);
+  color: var(--home-submit-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.28571;
+  cursor: pointer;
+  transition:
+    opacity 200ms ease,
+    transform 220ms var(--ease-out-expo);
+}
+
+.contact-view__submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.contact-view__submit:active {
+  transform: scale(0.98);
+}
+
+.contact-view__submit:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 3px;
+}
+
+.contact-view__status {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.contact-view__status[hidden] {
+  display: none;
+}
+
+.contact-view__status.is-error {
+  color: var(--cm-error);
+}
+
+/* —— Terminal —— */
+html[data-terminal] .contact-view__title {
+  font-size: 14px;
+}
+
+html[data-terminal] .contact-view__field {
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: var(--terminal-radius);
+  background: var(--terminal-prompt-band);
+}
+
+html[data-terminal] .contact-view__field--message {
+  align-items: flex-start;
+  min-height: 36px;
+}
+
+html[data-terminal] .contact-view__field textarea {
+  min-height: 20px;
+}
+
+html[data-terminal] .contact-view__field input,
+html[data-terminal] .contact-view__field textarea {
+  color: var(--terminal-text-color);
+  caret-color: var(--terminal-text-color);
+}
+
+html[data-terminal] .contact-view__field input::placeholder,
+html[data-terminal] .contact-view__field textarea::placeholder {
+  color: var(--terminal-text-color);
+}
+
+html[data-terminal] .contact-view__prompt {
+  display: block;
+  flex-shrink: 0;
+  color: var(--terminal-icon-color);
+}
+
+html[data-terminal] .contact-view__field--message .contact-view__prompt {
+  margin-top: 2px;
+}
+
+html[data-terminal] .contact-view__submit {
+  height: 36px;
+  border-radius: var(--terminal-radius);
+  background: transparent;
+  color: var(--terminal-cmd-color);
+}
+
+html[data-terminal] .contact-view__submit-label {
+  display: none;
+}
+
+html[data-terminal] .contact-view__send-label {
+  display: inline;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-terminal] .contact-view__send-arrow {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Phones: the sheet is narrower than the frame's 30px of side padding wants. */
+@media (max-width: 1023px) {
+  .contact-view {
+    padding: 25px 15px;
+  }
+}

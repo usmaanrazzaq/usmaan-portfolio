@@ -1,16 +1,16 @@
 /**
  * The Explorations page body, ported from pages/playground.html in the static
- * site. The chrome comes from HomeShell, so this is the hidden heading and the
- * project list only.
+ * site. The chrome comes from AppShell, so this is the heading and the project
+ * list only.
  */
 export default function ExplorationsContent() {
   return (
     <>
-      <h1 id="explorations-title" className="sr-only">
-        Explorations
-      </h1>
-
       <div className="paper-projects__list">
+        <h1 id="explorations-title" className="paper-projects__heading">
+          Explorations
+        </h1>
+
         <article className="paper-projects__item home-enter [--enter-delay:60ms]">
           <figure className="paper-projects__media paper-projects__media--phone">
             {/* Native video, like the case study heroes: the .mov is synced
