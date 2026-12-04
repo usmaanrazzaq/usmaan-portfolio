@@ -349,7 +349,7 @@ html.is-theme-switching .home-chat__avatar {
   display: block;
   padding: 2px 5px;
   color: var(--home-accent);
-  font-size: 7px;
+  font-size: 11px;
   line-height: normal;
   white-space: nowrap;
 }

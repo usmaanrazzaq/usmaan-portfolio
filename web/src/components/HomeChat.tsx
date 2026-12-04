@@ -595,7 +595,7 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
 
       <div className="home-chat__bar home-enter flex shrink-0 justify-center py-[25px] [--enter-delay:260ms]">
         <form
-          className="home-chat__composer home-chat__glass flex h-[50px] w-[min(600px,calc(100%-30px))] min-w-0 items-center justify-between gap-2 rounded-pill px-3"
+          className="home-chat__composer home-chat__glass flex h-[50px] w-[min(780px,calc(100%-30px))] min-w-0 items-center justify-between gap-2 rounded-pill px-3"
           onSubmit={handleSubmit}
         >
           <PromptChevron />
@@ -912,7 +912,7 @@ function DateStamp() {
 
   return (
     <p
-      className="home-chat__stamp text-shell-ink flex min-h-[38px] items-center gap-2.5 p-2.5 text-sm leading-[1.28571]"
+      className="home-chat__stamp text-shell-ink flex min-h-[38px] items-center gap-2.5 px-[15px] py-2.5 text-sm leading-[1.28571]"
       aria-label={now ? "Date and time in New York" : undefined}
     >
       {now && (

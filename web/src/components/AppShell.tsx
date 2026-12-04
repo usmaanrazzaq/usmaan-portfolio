@@ -575,7 +575,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <div className="app-shell__card">
         <aside ref={sideRef} id="site-menu" className="app-shell__side">
-          <div className="app-shell__side-head flex h-[100px] w-full shrink-0 flex-col justify-center p-[15px]">
+          {/* The portrait sits level with the tabs: the tab strip's 8px top
+              inset, then a band as tall as a tab, centring it on the labels. */}
+          <div className="app-shell__side-head flex h-[46px] w-full shrink-0 items-center justify-center pt-[8px]">
             <Link href="/" className="app-shell__home" aria-label="Usmaan Razzaq, home">
               <ShellAvatar showName={false} />
             </Link>
