@@ -94,7 +94,7 @@
    */
   --home-nav-panel: #f4f3f1;
   --home-interface-bg: #ffffff;
-  --home-interface-edge: rgba(43, 43, 43, 0.5);
+  --home-interface-edge: rgba(43, 43, 43, 0.2);
   --home-shell-ink: #2b2b2b;
   --home-shell-icon: #2b2b2b;
   /* The terminal theme's palette (html[data-terminal], below). */
