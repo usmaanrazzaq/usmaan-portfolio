@@ -421,6 +421,19 @@
   transition-delay: 0ms;
 }
 
+/* Catching on the even split: the bar swells once, briefly. */
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell__resizer[data-snapped]::after {
+    animation: app-shell-snap 220ms ease-out;
+  }
+}
+
+@keyframes app-shell-snap {
+  40% {
+    transform: scaleX(1.67);
+  }
+}
+
 /* While dragging, the pointer keeps the resize cursor over whatever it
    crosses, and nothing gets text-selected on the way. */
 .app-shell[data-resizing],

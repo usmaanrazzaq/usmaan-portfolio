@@ -9,6 +9,8 @@ import {
 } from "@/lib/shellLayout";
 
 const DEFAULT_SHARE = 50;
+/** How close, in px, a drag has to come to the even split to catch on it. */
+const SNAP_DISTANCE = 12;
 
 /** The chat's share of the body's width, in percent, and that width. */
 function measure(handle: HTMLElement | null) {
@@ -93,11 +95,16 @@ export default function PanelResizer() {
     let share = m.share;
     const move = (e: globalThis.PointerEvent) => {
       share = ((e.clientX - grab - rect.left) / rect.width) * 100;
+      // Near the even split, the divider catches on it; pull further to let go.
+      const snapped = (Math.abs(share - DEFAULT_SHARE) / 100) * rect.width <= SNAP_DISTANCE;
+      if (snapped) share = DEFAULT_SHARE;
+      handle.toggleAttribute("data-snapped", snapped);
       apply(handle, share, rect.width, false);
     };
     const end = () => {
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("lostpointercapture", end);
+      handle.removeAttribute("data-snapped");
       shell?.removeAttribute("data-resizing");
       apply(handle, share, rect.width, true);
     };
@@ -115,9 +122,12 @@ export default function PanelResizer() {
     switch (event.key) {
       case "ArrowLeft":
         share = m.share - step;
+        // A step that would cross the even split stops on it first.
+        if (m.share > DEFAULT_SHARE + 0.05 && share < DEFAULT_SHARE) share = DEFAULT_SHARE;
         break;
       case "ArrowRight":
         share = m.share + step;
+        if (m.share < DEFAULT_SHARE - 0.05 && share > DEFAULT_SHARE) share = DEFAULT_SHARE;
         break;
       case "Home":
         share = min;
