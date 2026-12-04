@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { SHARE_OPEN_GRAPH, SHARE_TWITTER } from "@/lib/share";
+import { SPLIT_INIT_SCRIPT } from "@/lib/shellLayout";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SPLIT_INIT_SCRIPT }} />
         {/* A plain link, not a CSS import, so the Rented widget's HTML, JS, and
             CSS stay one unit synced from the static site. */}
         {/* eslint-disable-next-line @next/next/no-css-tags */}

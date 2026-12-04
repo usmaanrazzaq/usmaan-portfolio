@@ -11,6 +11,7 @@ import HomeChat, {
   TypedPlaceholder,
   type ChatTopic,
 } from "@/components/HomeChat";
+import PanelResizer from "@/components/PanelResizer";
 import ShellAvatar from "@/components/ShellAvatar";
 import AppearanceToggles from "@/components/ThemeToggle";
 import { trackDrawer } from "@/lib/mobileDrawer";
@@ -646,6 +647,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 showIntro={current === "home"}
               />
             </section>
+
+            <PanelResizer />
 
             <main inert={menuOpen} id="panel" ref={panelRef} className="app-shell__panel">
               {children}

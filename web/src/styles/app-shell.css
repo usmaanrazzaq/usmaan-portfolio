@@ -154,7 +154,15 @@
 }
 
 /* —— Tabs —— */
+/*
+ * The chat's width: the visitor's share of the width (--chat-share on <html>,
+ * set by dragging the divider; see PanelResizer), held between a 360px chat
+ * and a 480px panel (CHAT_MIN_WIDTH and PANEL_MIN_WIDTH in shellLayout.ts).
+ * The body's columns and the tab strip's inset both read it, so the tabs
+ * follow the divider. Its percentages resolve against this column's width.
+ */
 .app-shell__main {
+  --chat-width: clamp(360px, var(--chat-share, 50%), calc(100% - 480px));
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -162,10 +170,14 @@
 }
 
 /*
- * The tabs start at the work panel's left edge, halfway across, and never
- * leave it. Where the panel is too narrow for five 150px tabs they shrink
- * together; narrower still, they drop their icons, then tighten their
- * padding, and only then cut a label short.
+ * The tabs start at the work panel's left edge and never leave it. Where the
+ * panel is too narrow for five 150px tabs they shrink together; narrower
+ * still, they drop their icons, then tighten their padding, and only then
+ * cut a label short.
+ *
+ * The inset is the chat's width plus the tile's 12px foot, so the first
+ * tab's left foot ends right where the divider begins and the line runs up
+ * to the strip instead of stopping inside the tab.
  */
 .app-shell__tabs {
   position: relative;
@@ -174,16 +186,8 @@
   justify-content: flex-start;
   align-items: flex-end;
   gap: 4px;
-  padding: 8px 16px 0 0;
+  padding: 8px 16px 0 calc(var(--chat-width) + 12px);
   container-type: inline-size;
-}
-
-/* Half the strip's full width (its content box is 16px short of it), less
-   the gap the row puts after it. */
-.app-shell__tabs::before {
-  content: "";
-  flex: 0 0 calc(50% + 8px);
-  margin-right: -4px;
 }
 
 /*
@@ -230,7 +234,8 @@
   background: radial-gradient(circle at 100% 0, transparent calc(var(--tab-foot) - 0.5px), var(--home-interface-bg) var(--tab-foot));
 }
 
-.app-shell__tabs[data-snap] .app-shell__tab-indicator {
+.app-shell__tabs[data-snap] .app-shell__tab-indicator,
+.app-shell[data-resizing] .app-shell__tab-indicator {
   transition: opacity 200ms ease;
 }
 
@@ -274,15 +279,16 @@
   min-width: 0;
 }
 
-/* A tab gets (strip / 2 - 32px) / 5. It needs about 130px for its icon and
-   label (Explorations is the longest), and about 106px for the label alone. */
-@container (max-width: 1370px) {
+/* A tab gets (row - 16px) / 5, the row being the panel's width less 28px.
+   It needs about 130px for its icon and label (Explorations is the
+   longest), and about 106px for the label alone. */
+@container (max-width: 677px) {
   .app-shell__tab svg {
     display: none;
   }
 }
 
-@container (max-width: 1130px) {
+@container (max-width: 557px) {
   .app-shell__tab {
     padding: 0 10px;
   }
@@ -366,10 +372,74 @@
 
 /* —— Chat and work panel —— */
 .app-shell__body {
+  position: relative;
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: var(--chat-width) minmax(0, 1fr);
   min-height: 0;
+}
+
+/*
+ * The handle on the divider: an 11px strip centred on the line. Pointed at
+ * for a moment, held, or focused, it shows a 3px accent bar.
+ */
+.app-shell__resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--chat-width);
+  z-index: 3;
+  width: 11px;
+  margin-left: -5.5px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.app-shell__resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 3px;
+  background: var(--home-accent);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+@media (hover: hover) {
+  .app-shell__resizer:hover::after {
+    opacity: 1;
+    transition-delay: 150ms;
+  }
+}
+
+.app-shell__resizer:focus-visible::after,
+.app-shell[data-resizing] .app-shell__resizer::after {
+  opacity: 1;
+  transition-delay: 0ms;
+}
+
+/* Catching on the even split: the bar swells once, briefly. */
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell__resizer[data-snapped]::after {
+    animation: app-shell-snap 220ms ease-out;
+  }
+}
+
+@keyframes app-shell-snap {
+  40% {
+    transform: scaleX(1.67);
+  }
+}
+
+/* While dragging, the pointer keeps the resize cursor over whatever it
+   crosses, and nothing gets text-selected on the way. */
+.app-shell[data-resizing],
+.app-shell[data-resizing] * {
+  cursor: col-resize !important;
+  user-select: none;
 }
 
 .app-shell__chat {
@@ -470,6 +540,7 @@ html[data-terminal] .home-chat {
   }
 
   .app-shell__tabs,
+  .app-shell__resizer,
   .app-shell__connect {
     display: none;
   }
