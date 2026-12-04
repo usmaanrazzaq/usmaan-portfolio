@@ -912,7 +912,7 @@ function DateStamp() {
 
   return (
     <p
-      className="home-chat__stamp text-shell-ink flex min-h-[38px] items-center gap-2.5 p-2.5 text-sm leading-[1.28571]"
+      className="home-chat__stamp text-shell-ink flex min-h-[38px] items-center gap-2.5 px-[15px] py-2.5 text-sm leading-[1.28571]"
       aria-label={now ? "Date and time in New York" : undefined}
     >
       {now && (
