@@ -69,5 +69,28 @@ phone prototype. The markup uses a `.partial` extension because Next treats
 
 ## Deployment
 
-Vercel, existing project. Root Directory `web`, Framework Preset Next.js, build
-command `npm run build`. Pushes to `main` deploy to production.
+Moving to Cloudflare Workers with [vinext](https://github.com/cloudflare/vinext).
+**Vercel is still live** and serves production until the switch, so every change has to
+build and run on both.
+
+- **Vercel (live now):** existing project, Root Directory `web`, Framework Preset
+  Next.js, build command `npm run build`. Pushes to `main` deploy to production.
+- **Cloudflare (not deployed yet):** Worker `usmaan-portfolio`, configured in
+  `web/cloudflare.config.ts` and `web/vite.config.ts`. From `web/`, `npm run build:vinext` builds
+  it and `npm run start:vinext` serves that build locally. `npm run deploy:vinext`
+  deploys it: do not run it unless asked.
+
+Things to know while both exist:
+
+- Do not add a Wrangler config or run `wrangler setup`; that sets up OpenNext.
+- Cloudflare rejects static files over 25 MiB, so keep everything in `web/public/` under it.
+- Workers cannot start timers, fetch, or generate random values while a module loads.
+  Register GSAP plugins only in the browser, as the case studies do, or the first page
+  that needs them returns a 500.
+- `/video/*` skips the Worker (`runWorkerFirst`). Workers static assets answer Range
+  requests with 200 instead of 206, which Safari needs for video. Settle this before
+  the switch.
+- The response cache needs an R2 bucket and a Durable Object, both declared in
+  `web/cloudflare.config.ts`.
+- `build:vinext` overwrites Next's generated route types. If `tsc` then reports errors in
+  `.next/types/validator.ts`, run `npx next typegen` first.
