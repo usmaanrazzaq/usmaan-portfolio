@@ -13,6 +13,10 @@ export default defineConfig({
         name: "rsc",
         childEnvironments: ["ssr"],
       },
+      // Workers runtime types redeclare globals such as Element and Response,
+      // which breaks type-checking (and so `next build`) for the browser code.
+      // Binding types are still written to .cloudflare/types.
+      types: { includeRuntime: false },
     }),
   ],
 });

@@ -15,7 +15,9 @@ export default defineConfig({
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      // Videos skip the Worker and are served straight from static assets.
+      // src/proxy.ts ignores /video/ too, so no redirect is lost.
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/video/*"],
     },
     env: {
       ...cache.env,
