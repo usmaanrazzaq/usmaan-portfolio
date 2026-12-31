@@ -61,7 +61,8 @@ as pages and 404s them in production — do not rename it back.
 - **No test framework.** There are no automated tests.
 - **Contact form** posts to the external Web3Forms API (`api.web3forms.com`).
 - **Old-URL redirects** live in two places, not a `vercel.json`. The `/projects` and
-  `/playground` → `/explorations` renames are in `redirects()` in `next.config.ts`; the case fixes
+  `/playground` → `/explorations` renames and `/rented` → `/rented/rented` are in
+  `redirects()` in `next.config.ts`; the case fixes
   (`/WCM-Connect`, `/Rented`, the `.html` suffix) are in `src/proxy.ts`, because Next
   matches a redirect `source` case-insensitively and such a rule would match its own
   lowercase destination and redirect forever. `proxy.ts` deliberately skips any path

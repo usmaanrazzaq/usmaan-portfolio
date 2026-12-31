@@ -58,11 +58,11 @@ phone prototype. The markup uses a `.partial` extension because Next treats
 - **Contact form** posts to the external Web3Forms API (`api.web3forms.com`); it needs
   internet access but no local backend.
 - **Old-URL redirects** live in two places, not in a `vercel.json`. The
-  `/projects` and `/playground` → `/explorations` renames are in `redirects()` in
-  `web/next.config.ts`; the case fixes (`/WCM-Connect`, `/Rented`, the `.html`
-  suffix) are in `web/src/proxy.ts`, because Next matches a redirect `source`
-  case-insensitively and such a rule would match its own lowercase destination
-  and redirect forever.
+  `/projects` and `/playground` → `/explorations` renames and `/rented` →
+  `/rented/rented` are in `redirects()` in `web/next.config.ts`; the case fixes
+  (`/WCM-Connect`, `/Rented`, the `.html` suffix) are in `web/src/proxy.ts`, because
+  Next matches a redirect `source` case-insensitively and such a rule would match its
+  own lowercase destination and redirect forever.
 - This repo often sits on an exFAT volume, where macOS writes an AppleDouble `._name`
   sidecar beside every file. They are gitignored. `turbopackFileSystemCacheForDev` is
   disabled in `web/next.config.ts` because Turbopack's dev cache chokes on them.
