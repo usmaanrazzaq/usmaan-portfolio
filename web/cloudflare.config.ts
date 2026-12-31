@@ -10,14 +10,14 @@ export default defineConfig({
   worker: defineWorker({
     ...cache,
     name: "usmaan-portfolio",
-    entrypoint: "vinext/server/fetch-handler",
+    entrypoint: "./worker.ts",
     compatibilityDate: "2026-12-31",
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      // Videos skip the Worker and are served straight from static assets.
-      // src/proxy.ts ignores /video/ too, so no redirect is lost.
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/video/*"],
+      // /video/ goes through the Worker too: worker.ts adds the byte ranges
+      // Safari needs, which static assets do not support.
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
     },
     env: {
       ...cache.env,

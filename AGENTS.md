@@ -87,9 +87,9 @@ Things to know while both exist:
 - Workers cannot start timers, fetch, or generate random values while a module loads.
   Register GSAP plugins only in the browser, as the case studies do, or the first page
   that needs them returns a 500.
-- `/video/*` skips the Worker (`runWorkerFirst`). Workers static assets answer Range
-  requests with 200 instead of 206, which Safari needs for video. Settle this before
-  the switch.
+- `web/worker.ts` is the Worker entry. It serves `/video/*` with byte ranges, because
+  Workers static assets answer Range requests with 200 and Safari needs a 206. Do not
+  exclude `/video/*` from `runWorkerFirst`. Everything else goes to vinext.
 - The response cache needs an R2 bucket and a Durable Object, both declared in
   `web/cloudflare.config.ts`.
 - `build:vinext` overwrites Next's generated route types. If `tsc` then reports errors in
