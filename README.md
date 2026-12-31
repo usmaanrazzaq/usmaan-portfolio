@@ -6,8 +6,8 @@ My personal portfolio — design work, case studies, and explorations.
 
 ## Stack
 
-Next.js (App Router) + TypeScript + Tailwind CSS v4, deployed on Vercel. The whole
-app lives in [`web/`](web); the repo root holds only this README, the agent
+Next.js (App Router) + TypeScript + Tailwind CSS v4, deployed on Cloudflare Workers
+with vinext. The whole app lives in [`web/`](web); the repo root holds only this README, the agent
 instructions, and a `package.json` that forwards to `web`.
 
 ## Running it
@@ -38,6 +38,15 @@ Open http://localhost:3000. `npm run build` produces a production build and
 
 ## Deployment
 
-Vercel builds from the `web` directory on every push to `main`. Old URLs from the
-site's earlier hand-written incarnation are redirected in `redirects()` in
+Cloudflare Workers Builds deploys `usmaan-portfolio` on pushes to `main` and
+creates previews for other branches. Both commands build the app themselves.
+
+| Workers Builds setting | Value |
+| --- | --- |
+| Root directory | `web` |
+| Build command | Leave empty |
+| Deploy command | `npm run deploy:vinext` |
+| Preview command | `npx vinext-cloudflare previews deploy` |
+
+Legacy URLs are redirected by `redirects()` in
 `web/next.config.ts` and in `web/src/proxy.ts`.

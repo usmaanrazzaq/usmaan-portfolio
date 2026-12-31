@@ -30,6 +30,9 @@ here, so `npm run dev` from the root does the same thing.
 
 ## Deployment
 
-Vercel, with Root Directory set to `web`. Pushes to `main` deploy to production.
+Cloudflare Workers Builds deploys `main` to production and other branches to previews.
+See the [Git build settings](../README.md#deployment). To test the Worker locally,
+run `npm run build:vinext` followed by `npm run start:vinext`.
+
 Redirects for the site's older URLs live in `redirects()` in `next.config.ts` and in
 `src/proxy.ts`.

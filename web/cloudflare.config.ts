@@ -3,6 +3,8 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export default defineConfig({
   worker: defineWorker({
     name: "usmaan-portfolio",
+    workersDev: false,
+    previewUrls: true,
     entrypoint: "./worker.ts",
     compatibilityDate: "2026-12-31",
     compatibilityFlags: ["nodejs_compat"],

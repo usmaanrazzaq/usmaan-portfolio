@@ -14,9 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 The portfolio at https://usmaanrazzaq.design. Next.js App Router + TypeScript +
 Tailwind v4. This directory is the whole site — the repo root holds only docs and a
-`package.json` that forwards its scripts here. Vercel's Root Directory is set to
-`web`, so this is also the deployment root. The site is moving to Cloudflare Workers;
-see Deployment below.
+`package.json` that forwards its scripts here. Cloudflare builds from this directory.
 
 ## Running it
 
@@ -74,19 +72,12 @@ as pages and 404s them in production — do not rename it back.
 
 ## Deployment
 
-Moving to Cloudflare Workers with [vinext](https://github.com/cloudflare/vinext).
-**Vercel is still live** and serves production until the switch, so every change has to
-build and run on both.
+Cloudflare Workers Builds deploys `usmaan-portfolio` from `web/` using
+[vinext](https://github.com/cloudflare/vinext). Pushes to `main` deploy to production.
+Other branches get preview URLs. See the root README for the Git build settings.
 
-- **Vercel (live now):** existing project, Root Directory `web`, Framework Preset
-  Next.js, build command `npm run build`. Pushes to `main` deploy to production.
-- **Cloudflare (preview only):** Worker `usmaan-portfolio`, configured in
-  `cloudflare.config.ts` and `vite.config.ts`. `npm run build:vinext` builds
-  it and `npm run start:vinext` serves that build locally. `npm run deploy:vinext`
-  deploys it: do not run it unless asked.
-
-Things to know while both exist:
-
+- From `web/`, use `npm run build:vinext` and `npm run start:vinext` to test locally.
+- `npm run deploy:vinext` publishes to production. Only run it when asked.
 - Do not add a Wrangler config or run `wrangler setup`; that sets up OpenNext.
 - Cloudflare rejects static files over 25 MiB, so keep everything in `public/` under it.
 - Workers cannot start timers, fetch, or generate random values while a module loads.

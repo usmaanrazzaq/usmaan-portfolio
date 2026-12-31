@@ -26,7 +26,7 @@ no lockfile.
 - **Do not create HTML pages.** Every page is a React component under `web/src/app/`.
 - **Do not run `create-next-app`.** The app already exists and is configured.
 - **Do not add a second app** or a second package at the repo root.
-- Do not move `web/` to the repo root. Vercel's Root Directory is set to `web`.
+- Do not move `web/` to the repo root. Cloudflare builds from `web`.
 
 ## Layout
 
@@ -69,19 +69,12 @@ phone prototype. The markup uses a `.partial` extension because Next treats
 
 ## Deployment
 
-Moving to Cloudflare Workers with [vinext](https://github.com/cloudflare/vinext).
-**Vercel is still live** and serves production until the switch, so every change has to
-build and run on both.
+Cloudflare Workers Builds deploys `usmaan-portfolio` from `web/` using
+[vinext](https://github.com/cloudflare/vinext). Pushes to `main` deploy to production.
+Other branches get preview URLs. See the root README for the Git build settings.
 
-- **Vercel (live now):** existing project, Root Directory `web`, Framework Preset
-  Next.js, build command `npm run build`. Pushes to `main` deploy to production.
-- **Cloudflare (preview only):** Worker `usmaan-portfolio`, configured in
-  `web/cloudflare.config.ts` and `web/vite.config.ts`. From `web/`, `npm run build:vinext` builds
-  it and `npm run start:vinext` serves that build locally. `npm run deploy:vinext`
-  deploys it: do not run it unless asked.
-
-Things to know while both exist:
-
+- From `web/`, use `npm run build:vinext` and `npm run start:vinext` to test locally.
+- `npm run deploy:vinext` publishes to production. Only run it when asked.
 - Do not add a Wrangler config or run `wrangler setup`; that sets up OpenNext.
 - Cloudflare rejects static files over 25 MiB, so keep everything in `web/public/` under it.
 - Workers cannot start timers, fetch, or generate random values while a module loads.
