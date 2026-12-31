@@ -116,7 +116,7 @@ export default function AdsumCaseStudy() {
 
         <figure className="paper-cs__hero">
           <video
-            src="/video/Adsum-SS26-Vid.mov"
+            src="/video/Adsum-SS26-Vid.mp4"
             width="1444"
             height="976"
             autoPlay

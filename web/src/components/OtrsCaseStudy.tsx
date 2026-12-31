@@ -103,7 +103,7 @@ export default function OtrsCaseStudy() {
 
         <figure className="paper-cs__hero">
           <video
-            src="/video/OTRS-Desktop-Display.mov"
+            src="/video/OTRS-Desktop-Display.mp4"
             width="906"
             height="612"
             autoPlay

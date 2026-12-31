@@ -102,7 +102,7 @@ export default function NmyaCaseStudy() {
 
         <figure className="paper-cs__hero">
           <video
-            src="/video/NMYA-Colored-Vid.mov"
+            src="/video/NMYA-Colored-Vid.mp4"
             autoPlay
             muted
             loop

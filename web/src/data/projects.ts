@@ -78,7 +78,7 @@ export const projects: Project[] = [
     mediaLabel: "Read National Muslim Youth Association case study",
     media: {
       kind: "video",
-      src: "/video/NMYA-Video-Display.mov",
+      src: "/video/NMYA-Video-Display.mp4",
       poster: "/images/home-nmya-showcase.webp",
       label: "National Muslim Youth Association website showcase",
     },
@@ -97,7 +97,7 @@ export const projects: Project[] = [
     mediaLabel: "Read Adsum NYC case study",
     media: {
       kind: "video",
-      src: "/video/Adsum-OOFOS-Desktop.mov",
+      src: "/video/Adsum-OOFOS-Desktop.mp4",
       label: "Adsum NYC OOFOS campaign website showcase",
     },
   },
