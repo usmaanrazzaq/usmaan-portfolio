@@ -23,6 +23,19 @@ const nextConfig: NextConfig = {
   // match its own lowercase destination and loop.
   async redirects() {
     return [
+      // Keep direct links to the five re-encoded videos working. The other
+      // .mov files are still served in their original format.
+      ...[
+        "Adsum-OOFOS-Desktop",
+        "Adsum-SS26-Vid",
+        "NMYA-Colored-Vid",
+        "NMYA-Video-Display",
+        "OTRS-Desktop-Display",
+      ].map((name) => ({
+        source: `/video/${name}.mov`,
+        destination: `/video/${name}.mp4`,
+        permanent: true,
+      })),
       { source: "/projects", destination: "/explorations/", permanent: true },
       { source: "/playground", destination: "/explorations/", permanent: true },
       { source: "/rented", destination: "/rented/rented/", permanent: true },
