@@ -14,7 +14,8 @@ const nextConfig: NextConfig = {
   },
 
   // The old site published /projects, which became /playground and is
-  // /explorations now.
+  // /explorations now. /rented never had a page of its own: the case study is
+  // one level down, so the short URL (and /Rented) goes there.
   //
   // The other legacy URLs from the static site's vercel.json were case fixes
   // (/WCM-Connect, /Rented, ...). Those live in src/proxy.ts instead, because
@@ -22,8 +23,22 @@ const nextConfig: NextConfig = {
   // match its own lowercase destination and loop.
   async redirects() {
     return [
+      // Keep direct links to the five re-encoded videos working. The other
+      // .mov files are still served in their original format.
+      ...[
+        "Adsum-OOFOS-Desktop",
+        "Adsum-SS26-Vid",
+        "NMYA-Colored-Vid",
+        "NMYA-Video-Display",
+        "OTRS-Desktop-Display",
+      ].map((name) => ({
+        source: `/video/${name}.mov`,
+        destination: `/video/${name}.mp4`,
+        permanent: true,
+      })),
       { source: "/projects", destination: "/explorations/", permanent: true },
       { source: "/playground", destination: "/explorations/", permanent: true },
+      { source: "/rented", destination: "/rented/rented/", permanent: true },
     ];
   },
 

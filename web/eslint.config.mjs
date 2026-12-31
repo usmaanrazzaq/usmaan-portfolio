@@ -11,6 +11,10 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    // vinext and Cloudflare build output.
+    ".cloudflare/**",
+    ".vinext/**",
+    "dist/**",
     "next-env.d.ts",
     // AppleDouble sidecars, created because the repo lives on an exFAT drive.
     "**/._*",

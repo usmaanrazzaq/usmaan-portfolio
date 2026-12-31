@@ -13,7 +13,11 @@ import {
 } from "@/lib/rented/charts";
 import { scrollTriggersFollowPanel } from "@/lib/panelScroll";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+// Browser only: registering starts a GSAP timer, and Cloudflare Workers throws
+// on timers at import time, which would 500 the first case study it serves.
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(useGSAP, ScrollTrigger);
+}
 
 const campaigns = [
   { src: "/images/Adsum-Campaign-Holiday-Shipping.webp", caption: "Holiday Shipping Guide" },
@@ -116,7 +120,7 @@ export default function AdsumCaseStudy() {
 
         <figure className="paper-cs__hero">
           <video
-            src="/video/Adsum-SS26-Vid.mov"
+            src="/video/Adsum-SS26-Vid.mp4"
             width="1444"
             height="976"
             autoPlay

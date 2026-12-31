@@ -42,3 +42,6 @@ next-env.d.ts
 
 # macOS metadata files
 ._*
+/dist/
+.vinext/
+.cloudflare/
