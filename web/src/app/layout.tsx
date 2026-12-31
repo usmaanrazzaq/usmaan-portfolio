@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Analytics } from "@vercel/analytics/next";
 import { SHARE_OPEN_GRAPH, SHARE_TWITTER } from "@/lib/share";
 import { SPLIT_INIT_SCRIPT } from "@/lib/shellLayout";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -58,7 +57,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             a plain script that mounts itself into every [data-rp-embed] — the
             homepage showcase and the case study's full, interactive variant. */}
         <Script src="/shared/rented-prototype.js" strategy="afterInteractive" />
-        <Analytics />
       </body>
     </html>
   );
