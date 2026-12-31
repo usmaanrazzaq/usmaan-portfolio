@@ -13,7 +13,11 @@ import {
 } from "@/lib/rented/charts";
 import { scrollTriggersFollowPanel } from "@/lib/panelScroll";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+// Browser only: registering starts a GSAP timer, and Cloudflare Workers throws
+// on timers at import time, which would 500 the first case study it serves.
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(useGSAP, ScrollTrigger);
+}
 
 export default function OtrsCaseStudy() {
   const rootRef = useRef<HTMLElement>(null);
