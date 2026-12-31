@@ -1,8 +1,5 @@
 import handler from "vinext/server/fetch-handler";
 
-// The response cache's Durable Object and entrypoints come from vinext.
-export * from "vinext/server/fetch-handler";
-
 type Env = { ASSETS: { fetch(request: Request): Promise<Response> } };
 type SiteHandler = { fetch(request: Request, env: Env, ctx: unknown): Promise<Response> };
 

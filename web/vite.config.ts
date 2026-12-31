@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { defineConfig } from "vite";
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { responseStoreAdapter } from "@vinext/cloudflare/cache/response-store-adapter";
 
 // ASSETS may omit Content-Length. Record sizes at build time so even a
 // two-byte playback probe can stop reading after the first chunk.
@@ -17,9 +16,7 @@ const videoSizes = Object.fromEntries(
 export default defineConfig({
   define: { __VIDEO_SIZES__: JSON.stringify(videoSizes) },
   plugins: [
-    vinext({
-      cache: responseStoreAdapter({ mode: "self-contained" }),
-    }),
+    vinext(),
     cloudflare({
       viteEnvironment: {
         name: "rsc",

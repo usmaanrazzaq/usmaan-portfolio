@@ -75,7 +75,7 @@ build and run on both.
 
 - **Vercel (live now):** existing project, Root Directory `web`, Framework Preset
   Next.js, build command `npm run build`. Pushes to `main` deploy to production.
-- **Cloudflare (not deployed yet):** Worker `usmaan-portfolio`, configured in
+- **Cloudflare (preview only):** Worker `usmaan-portfolio`, configured in
   `web/cloudflare.config.ts` and `web/vite.config.ts`. From `web/`, `npm run build:vinext` builds
   it and `npm run start:vinext` serves that build locally. `npm run deploy:vinext`
   deploys it: do not run it unless asked.
@@ -90,7 +90,7 @@ Things to know while both exist:
 - `web/worker.ts` is the Worker entry. It serves `/video/*` with byte ranges, because
   Workers static assets answer Range requests with 200 and Safari needs a 206. Do not
   exclude `/video/*` from `runWorkerFirst`. Everything else goes to vinext.
-- The response cache needs an R2 bucket and a Durable Object, both declared in
-  `web/cloudflare.config.ts`.
+- vinext uses its default in-memory cache. The Worker only binds `ASSETS` and
+  needs no R2 bucket or Durable Object. Keep `@vinext/cloudflare` for the deploy CLI.
 - `build:vinext` overwrites Next's generated route types. If `tsc` then reports errors in
   `.next/types/validator.ts`, run `npx next typegen` first.
