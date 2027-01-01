@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import ContactView from "@/components/ContactView";
 import HomeChat, {
   ChatIconGlyph,
+  DateStamp,
   ReturnKeyIcon,
   TypedPlaceholder,
   type ChatTopic,
@@ -603,6 +604,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="app-shell__main">
+          <div className="app-shell__stamp">
+            <DateStamp />
+          </div>
           <nav ref={tabsRef} className="app-shell__tabs" aria-label="Portfolio sections">
             <span className="app-shell__tab-indicator" aria-hidden="true" />
             {siteLinks("app-shell__tab")}
