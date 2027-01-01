@@ -20,12 +20,18 @@
   --cs-gap-md: 40px;
 }
 
+/*
+ * The descendant half of the reset sits in :where() so it has no specificity.
+ * The production build splits this shared sheet into its own file and can load
+ * it after a page's sheet; at equal specificity the reset then won and stripped
+ * that page's padding (it emptied the Shifts component demos).
+ */
 .paper-cs,
-.paper-cs *,
-.paper-cs *::before,
-.paper-cs *::after,
 .lightbox-overlay,
-.lightbox-overlay * {
+:where(.paper-cs) *,
+:where(.paper-cs) *::before,
+:where(.paper-cs) *::after,
+:where(.lightbox-overlay) * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;

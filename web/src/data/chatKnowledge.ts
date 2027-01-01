@@ -537,8 +537,8 @@ const TOPICS: Intent[] = [
     ],
     replies: [
       [
-        "Explorations is where I keep personal experiments, like a GoodReads genre onboarding prototype and a redesign of the Claude Code sidebar.",
-        "Want me to redirect you?",
+        "My personal projects, like a GoodReads genre onboarding prototype and a redesign of the Claude Code sidebar, are in the work list now, alongside everything else.",
+        "Want me to show you?",
       ],
     ],
     more: "explorations-open",
@@ -955,12 +955,12 @@ const TOPICS: Intent[] = [
     replies: [
       [
         "Ask me about my process, a project like Rented or Adsum, what I'm working on, or how to reach me.",
-        "Or type 'portfolio', 'about', 'explorations', 'references', or 'contact'.",
+        "Or type 'portfolio', 'about', 'references', or 'contact'.",
       ],
     ],
   },
 
-  // Navigation. These fire on their own word alone ("explorations", "show me
+  // Navigation. These fire on their own word alone ("portfolio", "show me
   // the references"); a question about a page gets its topic above instead,
   // which offers to go there.
   {
@@ -989,8 +989,10 @@ const TOPICS: Intent[] = [
   {
     id: "explorations-open",
     bare: ["explorations", "exploration", "playground", "experiments"],
-    replies: [["Opening Explorations."]],
-    action: { open: "/explorations/" },
+    // The Explorations page is gone; its projects are work cards now, so this
+    // scrolls to the first of them (CaseCard gives each card a `work-` id).
+    replies: [["Here are my personal projects."]],
+    action: { scroll: "work-goodreads" },
   },
   {
     id: "references-open",

@@ -10,9 +10,9 @@
 /*
  * —— Entrance ——
  *
- * The hero assembles itself on load in staggered beats; About and Explorations
- * reuse the same classes so arriving there after a page transition is not a
- * hard cut either. Each element sets its
+ * The hero assembles itself on load in staggered beats; About reuses the
+ * same classes so arriving there after a page transition is not a hard cut
+ * either. Each element sets its
  * own --enter-delay via a [--enter-delay:Nms] utility; these classes own the
  * motion. The delay has to come through a custom property rather than an
  * animation-delay utility because this file is unlayered and so outranks
@@ -1195,6 +1195,17 @@ html[data-theme="dark"] .paper-home__case[data-work="otrs"] .paper-home__case-me
   aspect-ratio: 16 / 9;
   transform: translateX(-50%);
   object-fit: fill;
+  background: transparent;
+}
+
+/* The GoodReads prototype is a square phone recording, so it sits whole in the
+   middle of the card instead of being cropped to the card's ratio. */
+.paper-home__case[data-work="goodreads"] .paper-home__case-stage video {
+  display: block;
+  width: auto;
+  max-width: 70%;
+  height: 100%;
+  object-fit: contain;
   background: transparent;
 }
 

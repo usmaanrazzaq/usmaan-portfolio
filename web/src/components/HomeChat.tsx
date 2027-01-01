@@ -160,8 +160,9 @@ const PROJECT_BY_SLUG = new Map(projects.map((project) => [project.slug, project
  * every bubble takes an iMessage-style tapback, and the composer answers back:
  * src/lib/chatMatcher.ts picks a scripted reply from src/data/chatKnowledge.ts,
  * sent here bubble by bubble behind the same typing dots. A reply can carry a
- * command, run once it has landed: "portfolio" scrolls to the work stack,
- * "about" and "explorations" open those pages in the shell's panel,
+ * command, run once it has landed: "portfolio" scrolls to the work stack
+ * ("explorations" to the personal projects in it), "about" opens that page
+ * in the shell's panel,
  * "references" opens in a new tab, and "contact" opens the contact form (the
  * panel on desktop, a sheet on phones).
  * The shell starts a fresh thread when the conversation context changes.
@@ -642,7 +643,7 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
               aria-label={
                 activeTopic
                   ? `Message Usmaan about ${activeTopic.label}.`
-                  : "Message Usmaan. Ask a question, or type portfolio, about, explorations, references, or contact."
+                  : "Message Usmaan. Ask a question, or type portfolio, about, references, or contact."
               }
               dir="auto"
               autoComplete="off"

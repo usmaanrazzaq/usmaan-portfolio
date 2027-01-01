@@ -28,7 +28,7 @@ import {
 import { PHONE_QUERY, isPhone } from "@/lib/shellLayout";
 
 /** Which sidebar link reads as the current page; case studies have none. */
-type NavTab = "home" | "about" | "explorations" | "contact";
+type NavTab = "home" | "about" | "contact";
 
 const ICON = {
   width: 18,
@@ -71,18 +71,6 @@ const LINKS: {
     ),
   },
   {
-    id: "explorations",
-    label: "Explorations",
-    href: "/explorations/",
-    icon: (
-      <svg {...ICON}>
-        <path d="M12 18C11.172 18 10.5 18.871 10.5 19.944C10.5 21.333 12 23 12 23C12 23 13.5 21.333 13.5 19.944C13.5 18.871 12.828 18 12 18Z" />
-        <path d="M12 8H12.01" />
-        <path d="M10.5 14.5H13.5M10.5 14.5L8 17.5L5 12.5L8.839 11M10.5 14.5C10.045 13.931 9.279 12.648 8.839 11M13.5 14.5C14.167 13.667 15.5 11.3 15.5 8.5C15.5 5.7 13.167 3 12 2C10.833 3 8.5 5.7 8.5 8.5C8.5 9.389 8.634 10.234 8.839 11M13.5 14.5C13.955 13.931 14.721 12.648 15.161 11L19 12.5L16 17.5L13.5 14.5Z" />
-      </svg>
-    ),
-  },
-  {
     id: "references",
     label: "References",
     href: "/references/",
@@ -116,7 +104,6 @@ function normalize(path: string) {
 function currentTab(path: string): NavTab | null {
   if (path === "/") return "home";
   if (path === "/about") return "about";
-  if (path === "/explorations") return "explorations";
   if (path === "/contact") return "contact";
   return null;
 }
@@ -215,7 +202,7 @@ function MenuIcon() {
  * (the portrait, the connect links, the appearance toggles at its foot), the
  * site links as a row of tabs across the top, and under them the chat and the
  * panel on the right, which is the only part that changes from route to
- * route — the work list, a case study, About, Explorations, or the contact
+ * route — the work list, a case study, About, or the contact
  * form.
  *
  * Phones and tablets, from the "Mobile" frames: the panel is the page, under a

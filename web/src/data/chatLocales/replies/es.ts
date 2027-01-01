@@ -97,8 +97,8 @@ const es: LocaleReplies = {
     ],
     explorations: [
       [
-        "En Explorations guardo experimentos personales, como un prototipo de onboarding por géneros para GoodReads y un rediseño de la barra lateral de Claude Code.",
-        "¿Te llevo?",
+        "Mis proyectos personales, como un prototipo de onboarding por géneros para GoodReads y un rediseño de la barra lateral de Claude Code, ahora están junto al resto de mi trabajo.",
+        "¿Te los muestro?",
       ],
     ],
     references: [
@@ -180,12 +180,12 @@ const es: LocaleReplies = {
     help: [
       [
         "Pregúntame por mi proceso, un proyecto como Rented o Adsum, en qué estoy trabajando o cómo contactarme.",
-        "O escribe 'portafolio', 'sobre mí', 'experimentos', 'referencias' o 'contacto'.",
+        "O escribe 'portafolio', 'sobre mí', 'referencias' o 'contacto'.",
       ],
     ],
     work: [["Aquí está el trabajo."]],
     "about-open": [["Te llevo a la página About."]],
-    "explorations-open": [["Abriendo Explorations."]],
+    "explorations-open": [["Aquí están mis proyectos personales."]],
     "references-open": [["Abriendo References."]],
     "contact-open": [["Abriendo el formulario de contacto."]],
     affirm: [

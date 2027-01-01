@@ -97,8 +97,8 @@ const ja: LocaleReplies = {
     ],
     explorations: [
       [
-        "Explorations には個人的な実験を置いています。GoodReads のジャンル選択オンボーディングのプロトタイプや、Claude Code のサイドバーのリデザインなど。",
-        "ご案内しましょうか？",
+        "GoodReads のジャンル選択オンボーディングのプロトタイプや、Claude Code のサイドバーのリデザインなどの個人プロジェクトは、今はほかの作品と一緒に並べています。",
+        "お見せしましょうか？",
       ],
     ],
     references: [
@@ -180,12 +180,12 @@ const ja: LocaleReplies = {
     help: [
       [
         "プロセス、Rented や Adsum などのプロジェクト、今取り組んでいること、連絡方法について聞いてください。",
-        "または「ポートフォリオ」「プロフィール」「実験」「リファレンス」「問い合わせ」と入力してください。",
+        "または「ポートフォリオ」「プロフィール」「リファレンス」「問い合わせ」と入力してください。",
       ],
     ],
     work: [["作品はこちらです。"]],
     "about-open": [["About ページへ移動します。"]],
-    "explorations-open": [["Explorations を開きます。"]],
+    "explorations-open": [["個人プロジェクトはこちらです。"]],
     "references-open": [["References を開きます。"]],
     "contact-open": [["お問い合わせフォームを開きます。"]],
     affirm: [
