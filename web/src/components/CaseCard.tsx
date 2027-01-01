@@ -197,7 +197,11 @@ export default function CaseCard({ project }: { project: Project }) {
   const href = projectHref(project);
 
   return (
-    <article className="paper-home__case flex flex-col gap-2.5 to-shell:gap-[15px]" data-work={project.slug}>
+    <article
+      id={`work-${project.slug}`}
+      className="paper-home__case flex flex-col gap-2.5 to-shell:gap-[15px]"
+      data-work={project.slug}
+    >
       <CaseMedia project={project} />
 
       <div className="flex w-full flex-col items-start gap-2.5 px-[5px]">

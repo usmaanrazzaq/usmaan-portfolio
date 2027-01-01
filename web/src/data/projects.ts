@@ -3,8 +3,9 @@
  * static site. `slug` feeds the `data-work` attribute the media washes key off,
  * so it must keep matching the selectors in styles/paper-home.css.
  *
- * Every case study href now resolves to a Next route. About and Explorations are
- * still the static HTML pages at the repo root; they have not been migrated.
+ * Every case study href resolves to a Next route. GoodReads and the Claude
+ * Code sidebar are the former Explorations projects: they have no case study or
+ * site, so their cards carry no links or buttons.
  */
 
 export type ProjectMedia =
@@ -13,7 +14,16 @@ export type ProjectMedia =
   | { kind: "rented-showcase"; fallbackSrc: string };
 
 export type Project = {
-  slug: "shifts" | "rented" | "nmya" | "adsum" | "dpr" | "otrs" | "wcm";
+  slug:
+    | "shifts"
+    | "rented"
+    | "nmya"
+    | "adsum"
+    | "dpr"
+    | "otrs"
+    | "wcm"
+    | "goodreads"
+    | "claude-sidebar";
   title: string;
   /** How the chat's composer names the project on its case study, when shorter. */
   shortName?: string;
@@ -102,6 +112,24 @@ export const projects: Project[] = [
     },
   },
   {
+    slug: "goodreads",
+    title: "GoodReads Genre Onboarding Prototype",
+    shortName: "GoodReads",
+    date: "Personal Project",
+    headline: "Prototyping a cleaner genre selection onboarding for GoodReads.",
+    description:
+      "Redesigned and prototyped a cleaner and updated genre selection onboarding page for GoodReads.",
+    thumb: "/images/goodreads-genre-onboarding.webp",
+    mediaLabel: "GoodReads genre onboarding prototype",
+    media: {
+      kind: "video",
+      src: "/video/Goodreads-Genre-Selection.mov",
+      poster: "/images/goodreads-genre-onboarding.webp",
+      label:
+        "GoodReads genre onboarding prototype showing circular genre categories on a mobile screen",
+    },
+  },
+  {
     slug: "dpr",
     title: "DPR Studio",
     date: "June 2025 - Present",
@@ -150,6 +178,22 @@ export const projects: Project[] = [
     media: {
       kind: "image",
       src: "/images/home-wcm-showcase.webp?v=20260720-2144",
+      lazy: true,
+    },
+  },
+  {
+    slug: "claude-sidebar",
+    title: "Claude Code Sidebar Redesign",
+    shortName: "Claude Code Sidebar",
+    date: "Personal Project",
+    headline: "Redesigning the Claude Code sidebar.",
+    description: "A more polished and aligned approach to the current sidebar in Claude Code.",
+    thumb: "/images/claude-code-sidebar.webp",
+    mediaLabel: "Claude Code sidebar redesign",
+    media: {
+      kind: "image",
+      src: "/images/claude-code-sidebar.webp",
+      alt: "Claude Code sidebar redesign showing search, new session, routines, skills, connectors, and project sessions",
       lazy: true,
     },
   },

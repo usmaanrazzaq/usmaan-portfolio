@@ -2,7 +2,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The published URLs carry trailing slashes (/explorations/, /rented/rented/),
+  // The published URLs carry trailing slashes (/about/, /rented/rented/),
   // inherited from the static site this app replaced. Keep them so the links
   // already out in the world keep resolving.
   trailingSlash: true,
@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
     root: path.resolve(import.meta.dirname),
   },
 
-  // The old site published /projects, which became /playground and is
-  // /explorations now. /rented never had a page of its own: the case study is
+  // The old site published /projects, which became /playground and then
+  // /explorations. That page is retired and its projects are cards in the
+  // homepage's work list, so all three go there. /rented never had a page of its own: the case study is
   // one level down, so the short URL (and /Rented) goes there.
   //
   // The other legacy URLs from the static site's vercel.json were case fixes
@@ -36,8 +37,10 @@ const nextConfig: NextConfig = {
         destination: `/video/${name}.mp4`,
         permanent: true,
       })),
-      { source: "/projects", destination: "/explorations/", permanent: true },
-      { source: "/playground", destination: "/explorations/", permanent: true },
+      // Not permanent, so browsers don't cache it if the page ever returns.
+      { source: "/explorations", destination: "/#work-goodreads", permanent: false },
+      { source: "/projects", destination: "/#work-goodreads", permanent: false },
+      { source: "/playground", destination: "/#work-goodreads", permanent: false },
       { source: "/rented", destination: "/rented/rented/", permanent: true },
     ];
   },
