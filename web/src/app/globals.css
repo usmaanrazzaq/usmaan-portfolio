@@ -36,8 +36,8 @@
   --home-media-bg: #eeecec;
   --home-accent: #2f5bea;
   /* Hero chat: received and sent bubbles, and the received bubble's hairline. */
-  --home-bubble: #f8f7f3;
-  --home-bubble-edge: rgba(209, 204, 204, 0.5);
+  --home-bubble: #fbfaf5;
+  --home-bubble-edge: rgba(228, 226, 222, 0.5);
   /*
    * The send button's grey and its return-key glyph, and the visitor's own
    * bubbles: blue with white type on light, the send button's grey with dark
@@ -92,7 +92,7 @@
    * it, the hairline between those two, the sidebar's type and icons, and the
    * card's lift off the page.
    */
-  --home-nav-panel: #f4f3f1;
+  --home-nav-panel: #f3f3f2;
   --home-interface-bg: #ffffff;
   --home-interface-edge: rgba(43, 43, 43, 0.2);
   --home-shell-ink: #2b2b2b;

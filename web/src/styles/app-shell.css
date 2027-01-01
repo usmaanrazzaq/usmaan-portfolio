@@ -163,10 +163,19 @@
  */
 .app-shell__main {
   --chat-width: clamp(360px, var(--chat-share, 50%), calc(100% - 480px));
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+}
+
+/* New York's date and time, in the strip above the chat, beside the portrait. */
+.app-shell__stamp {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  z-index: 1;
 }
 
 /*
@@ -539,6 +548,7 @@ html[data-terminal] .home-chat {
     display: contents;
   }
 
+  .app-shell__stamp,
   .app-shell__tabs,
   .app-shell__resizer,
   .app-shell__connect {
@@ -931,11 +941,7 @@ html[data-terminal] .home-chat {
     overscroll-behavior: contain;
   }
 
-  /* The chat inside its sheet: no date bar, the composer docked at the foot. */
-  .app-shell__chat .home-chat__datebar {
-    display: none;
-  }
-
+  /* The chat inside its sheet: the composer docked at the foot. */
   .app-shell__chat .home-chat__scroll {
     padding: 5px 15px 16px;
   }

@@ -546,9 +546,6 @@ export default function HomeChat({ topic, showIntro }: { topic?: ChatTopic; show
 
   return (
     <div className="home-chat">
-      <div className="home-chat__datebar flex h-[100px] shrink-0 items-center py-[25px]">
-        <DateStamp />
-      </div>
 
       <div className="home-chat__thread">
         {/* A labelled section, not a live log: a log would read all nine
@@ -906,13 +903,14 @@ function minuteSnapshot() {
   return Math.floor(Date.now() / 60_000);
 }
 
-function DateStamp() {
+/** New York's date and time, to the minute. The shell shows it above the chat. */
+export function DateStamp() {
   const minute = useSyncExternalStore(subscribeToMinute, minuteSnapshot, () => 0);
   const now = minute ? new Date(minute * 60_000) : null;
 
   return (
     <p
-      className="home-chat__stamp text-shell-ink flex min-h-[38px] items-center gap-2.5 px-[15px] py-2.5 text-sm leading-[1.28571]"
+      className="home-chat__stamp text-shell-ink flex items-center gap-2.5 py-[7px] pr-2.5 pl-[5px] text-sm leading-[1.28571]"
       aria-label={now ? "Date and time in New York" : undefined}
     >
       {now && (
