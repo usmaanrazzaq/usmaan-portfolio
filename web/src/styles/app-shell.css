@@ -768,30 +768,34 @@ html[data-terminal] .home-chat {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    padding: 10px 10px calc(34px + env(safe-area-inset-bottom) / 2);
-    border-top: 0.5px solid var(--home-nav-hairline);
+    padding: 0 10px calc(34px + env(safe-area-inset-bottom) / 2);
+    /* The dock's own box is the solid band under the field, in the page's
+       colour. iOS Safari clips fixed elements at the viewport's foot, so a
+       cover that runs on past it never paints behind the floating toolbar;
+       a solid background on the fixed element itself is what Safari
+       carries on down under the toolbar instead, keeping the page hidden
+       there as it scrolls. */
+    background-color: var(--home-interface-bg);
     pointer-events: none;
   }
 
-  /* The frame behind the composer: frosted glass above it, then solid page
-     colour from its foot down, so nothing scrolls into view beneath the
-     field. It runs half a screen on past the dock's foot, because iOS
-     Safari's floating toolbar (and the keyboard) can lift the fixed dock
-     off the bottom edge; the solid run keeps the page covered there too. */
-  .app-shell__dock {
-    --dock-solid-from: 60px;
+  /* The field stands on the band, its body above the dock's box. */
+  .app-shell__dock > .app-shell__dock-field {
+    margin-top: -50px;
   }
 
+  /* Frosted glass behind the field's body, up to 10px above it, where the
+     hairline sits. */
   .app-shell__dock::before {
     content: "";
     position: absolute;
-    inset: 0 0 -50vh;
+    right: 0;
+    bottom: 100%;
+    left: 0;
     z-index: -1;
-    background: linear-gradient(
-      to bottom,
-      rgb(from var(--home-interface-bg) r g b / 72%) var(--dock-solid-from),
-      var(--home-interface-bg) var(--dock-solid-from)
-    );
+    height: 60px;
+    border-top: 0.5px solid var(--home-nav-hairline);
+    background: rgb(from var(--home-interface-bg) r g b / 72%);
     -webkit-backdrop-filter: var(--home-frost);
     backdrop-filter: var(--home-frost);
   }
