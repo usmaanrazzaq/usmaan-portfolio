@@ -565,8 +565,10 @@ html[data-terminal] .home-chat {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 56px;
-    padding: 0 20px;
+    /* Under viewport-fit=cover the bar runs up behind the status bar; the
+       inset keeps its contents below it. */
+    height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 20px 0;
     background: var(--home-interface-bg);
   }
 
@@ -755,10 +757,20 @@ html[data-terminal] .home-chat {
   /* —— Page —— */
   .app-shell__panel {
     overflow: visible;
-    padding: 56px 0 118px;
+    /* Clear of the top bar and the docked composer, insets included. */
+    padding: calc(56px + env(safe-area-inset-top)) 0
+      calc(84px + max(34px, calc(env(safe-area-inset-bottom) + 10px)));
   }
 
   /* —— Docked composer —— */
+  /*
+   * One pane of frosted glass from 10px above the field to the foot of the
+   * screen. The viewport is viewport-fit=cover (layout.tsx), so on iOS 26
+   * Safari the fixed dock reaches down behind the floating toolbar and the
+   * work scrolls under glass there too; without cover Safari stops fixed
+   * elements at the toolbar's top edge. The safe-area inset is the strip
+   * the toolbar and home indicator cover, and keeps the field above it.
+   */
   .app-shell__dock {
     position: fixed;
     right: 0;
@@ -768,36 +780,12 @@ html[data-terminal] .home-chat {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    padding: 0 10px calc(34px + env(safe-area-inset-bottom) / 2);
-    /* The dock's own box is the solid band under the field, in the page's
-       colour. iOS Safari clips fixed elements at the viewport's foot, so a
-       cover that runs on past it never paints behind the floating toolbar;
-       a solid background on the fixed element itself is what Safari
-       carries on down under the toolbar instead, keeping the page hidden
-       there as it scrolls. */
-    background-color: var(--home-interface-bg);
-    pointer-events: none;
-  }
-
-  /* The field stands on the band, its body above the dock's box. */
-  .app-shell__dock > .app-shell__dock-field {
-    margin-top: -50px;
-  }
-
-  /* Frosted glass behind the field's body, up to 10px above it, where the
-     hairline sits. */
-  .app-shell__dock::before {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: 100%;
-    left: 0;
-    z-index: -1;
-    height: 60px;
+    padding: 10px 10px max(34px, calc(env(safe-area-inset-bottom) + 10px));
     border-top: 0.5px solid var(--home-nav-hairline);
     background: rgb(from var(--home-interface-bg) r g b / 72%);
     -webkit-backdrop-filter: var(--home-frost);
     backdrop-filter: var(--home-frost);
+    pointer-events: none;
   }
 
   .app-shell__dock-field,
@@ -969,8 +957,7 @@ html[data-terminal] .home-chat {
   }
 
   html[data-terminal] .app-shell__dock {
-    --dock-solid-from: 50px;
-    padding: 0 0 calc(34px + env(safe-area-inset-bottom) / 2);
+    padding: 0 0 max(34px, calc(env(safe-area-inset-bottom) + 10px));
     border-top: 0;
   }
 
