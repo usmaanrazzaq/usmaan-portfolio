@@ -37,6 +37,10 @@ export const viewport: Viewport = {
   // the chat's are 15px (12px in Terminal). Capping the scale stops that;
   // iOS still lets visitors pinch to zoom.
   maximumScale: 1,
+  // Lets fixed elements run under iOS 26 Safari's floating toolbar, so the
+  // docked composer's glass covers the page there (app-shell.css). Insets
+  // keep the controls themselves clear of it.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
